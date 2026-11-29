@@ -6,6 +6,7 @@ import { AuthHashHandler } from "@/components/auth/AuthHashHandler";
 import { NavProgress } from "@/components/NavProgress";
 import { AvatarHoverLayer } from "@/components/AvatarHoverLayer";
 import { Suspense } from "react";
+import { MetaPixelBootstrap } from "@/components/MetaPixelBootstrap";
 import { MetaPixel } from "@/components/MetaPixel";
 
 const faviconUrl =
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        <MetaPixelBootstrap />
       </head>
       <body>
         <MetaPixel />
