@@ -1,11 +1,12 @@
 'use client';
 
-import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-// No-op until NEXT_PUBLIC_META_PIXEL_ID is set. PageView on each navigation. Lead is fired from AuthForm with a shared event_id.
+// Pixel stub and init live in MetaPixelBootstrap (head). PageView on each navigation also goes to first-party /api/track.
+// Lead is fired from AuthForm with a shared event_id (CAPI already sent on the server; browser only here).
 export const META_PIXEL_ID = (process.env.NEXT_PUBLIC_META_PIXEL_ID || '').trim();
+const TRACK_ENDPOINT = process.env.NEXT_PUBLIC_TRACK_ENDPOINT || 'https://onlinecourses.photogadventures.com/api/track';
 
 type Fbq = (...args: unknown[]) => void;
 
@@ -14,16 +15,106 @@ function randomId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+function cookie(name: string) {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return m ? decodeURIComponent(m[1]) : undefined;
+}
+
+function visitorId() {
+  try {
+    let id = window.localStorage.getItem('pa_vid');
+    if (!id) {
+      id = randomId();
+      window.localStorage.setItem('pa_vid', id);
+    }
+    document.cookie = `pa_vid=${encodeURIComponent(id)};path=/;max-age=31536000;SameSite=Lax`;
+    return id;
+  } catch {
+    return 'no-storage';
+  }
+}
+
+function clickId() {
+  const existing = cookie('_fbc');
+  if (existing) return existing;
+  try {
+    const fbclid = new URL(window.location.href).searchParams.get('fbclid');
+    if (!fbclid) return undefined;
+    const fbc = `fb.1.${Date.now()}.${fbclid}`;
+    document.cookie = `_fbc=${encodeURIComponent(fbc)};path=/;max-age=${90 * 24 * 3600};SameSite=Lax`;
+    return fbc;
+  } catch {
+    return undefined;
+  }
+}
+
+function withFbq(cb: (fbq: Fbq | null) => void, waitMs = 1500) {
+  const now = () => (window as unknown as { fbq?: Fbq }).fbq;
+  const found = now();
+  if (found) {
+    cb(found);
+    return;
+  }
+  const start = Date.now();
+  const i = window.setInterval(() => {
+    const fbq = now();
+    if (fbq || Date.now() - start >= waitMs) {
+      window.clearInterval(i);
+      cb(fbq ?? null);
+    }
+  }, 20);
+}
+
+function waitForFbp(ms = 400): Promise<string | undefined> {
+  const existing = cookie('_fbp');
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const tick = () => {
+      const value = cookie('_fbp');
+      if (value || Date.now() - start >= ms) resolve(value);
+      else setTimeout(tick, 40);
+    };
+    tick();
+  });
+}
+
 export function trackMeta(name: 'PageView' | 'Lead', eventId?: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined' || !META_PIXEL_ID) return;
-  const fbq = (window as unknown as { fbq?: Fbq }).fbq;
-  if (!fbq) return;
   const id = eventId || randomId();
-  try {
-    fbq('track', name, params, { eventID: id });
-  } catch {
-    /* the pixel must never break the page */
-  }
+  withFbq((fbq) => {
+    if (!fbq) return;
+    try {
+      fbq('track', name, params, { eventID: id });
+    } catch {
+      /* the pixel must never break the page */
+    }
+  });
+
+  // Lead is already sent to CAPI from the signup action with this same event_id.
+  if (name !== 'PageView') return;
+
+  const url = new URL(window.location.href);
+  const fbc = clickId() ?? null;
+  void waitForFbp(400).then((fbp) => {
+    try {
+      const body = JSON.stringify({
+        event: 'PageView',
+        event_id: id,
+        visitor_id: visitorId(),
+        path: url.pathname,
+        url: `${url.origin}${url.pathname}`,
+        fbp: fbp ?? cookie('_fbp') ?? null,
+        fbc,
+        screen_w: window.innerWidth,
+      });
+      if (!navigator.sendBeacon || !navigator.sendBeacon(TRACK_ENDPOINT, new Blob([body], { type: 'text/plain' }))) {
+        void fetch(TRACK_ENDPOINT, { method: 'POST', body, keepalive: true, mode: 'no-cors', headers: { 'content-type': 'text/plain' } }).catch(() => undefined);
+      }
+    } catch {
+      /* tracking must never break the page */
+    }
+  });
 }
 
 export function MetaPixel() {
@@ -31,11 +122,5 @@ export function MetaPixel() {
   useEffect(() => {
     trackMeta('PageView');
   }, [pathname]);
-
-  if (!META_PIXEL_ID) return null;
-  return (
-    <Script id="meta-pixel" strategy="afterInteractive">
-      {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('set','autoConfig',false,'${META_PIXEL_ID}');fbq('init','${META_PIXEL_ID}');`}
-    </Script>
-  );
+  return null;
 }

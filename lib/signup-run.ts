@@ -63,6 +63,7 @@ async function reportSignupLead(input: { eventId: string; email: string; firstNa
       sourceUrl: "https://milkywayphotographersguild.com/signup",
       email: input.email,
       firstName: input.firstName,
+      visitorId: meta.visitorId,
       ip: meta.ip,
       userAgent: meta.userAgent,
       fbp: meta.fbp,
@@ -81,11 +82,12 @@ async function readRequestMeta() {
     return {
       userAgent: h.get("user-agent") || "",
       ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+      visitorId: c.get("pa_vid")?.value ?? null,
       fbp: c.get("_fbp")?.value ?? null,
       fbc: c.get("_fbc")?.value ?? null,
     };
   } catch {
-    return { userAgent: "", ip: null, fbp: null, fbc: null };
+    return { userAgent: "", ip: null, visitorId: null, fbp: null, fbc: null };
   }
 }
 
