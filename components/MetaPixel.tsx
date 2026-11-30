@@ -82,6 +82,13 @@ function waitForFbp(ms = 400): Promise<string | undefined> {
 export function trackMeta(name: 'PageView' | 'Lead', eventId?: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined' || !META_PIXEL_ID) return;
   const id = eventId || randomId();
+  if (name === 'PageView') {
+    try {
+      window.__paPv = { path: window.location.pathname, eventId: id };
+    } catch {
+      /* ignore */
+    }
+  }
   withFbq((fbq) => {
     if (!fbq) return;
     try {
@@ -117,9 +124,17 @@ export function trackMeta(name: 'PageView' | 'Lead', eventId?: string, params: R
   });
 }
 
+declare global {
+  interface Window {
+    __paPv?: { path: string; eventId: string };
+  }
+}
+
 export function MetaPixel() {
   const pathname = usePathname();
   useEffect(() => {
+    const page = typeof window !== 'undefined' ? window.location.pathname : pathname;
+    if (typeof window !== 'undefined' && window.__paPv?.path === page) return;
     trackMeta('PageView');
   }, [pathname]);
   return null;
