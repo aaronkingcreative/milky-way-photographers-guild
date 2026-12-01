@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { shouldSkipTrackingPath } from '@/lib/analytics/tracking-paths';
 
 // Pixel stub and init live in MetaPixelBootstrap (head). PageView on each navigation also goes to first-party /api/track.
 // Lead is fired from AuthForm with a shared event_id (CAPI already sent on the server; browser only here).
@@ -81,6 +82,7 @@ function waitForFbp(ms = 400): Promise<string | undefined> {
 
 export function trackMeta(name: 'PageView' | 'Lead', eventId?: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined' || !META_PIXEL_ID) return;
+  if (name === 'PageView' && shouldSkipTrackingPath(window.location.pathname)) return;
   const id = eventId || randomId();
   if (name === 'PageView') {
     try {
@@ -134,6 +136,7 @@ export function MetaPixel() {
   const pathname = usePathname();
   useEffect(() => {
     const page = typeof window !== 'undefined' ? window.location.pathname : pathname;
+    if (shouldSkipTrackingPath(page)) return;
     if (typeof window !== 'undefined' && window.__paPv?.path === page) return;
     trackMeta('PageView');
   }, [pathname]);
