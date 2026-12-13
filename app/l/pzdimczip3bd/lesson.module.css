@@ -196,3 +196,15 @@
 .pvArmHint { display: inline-grid; place-items: center; width: .95em; height: .95em; border-radius: 50%; background: #ff6f61; color: #fff; font-family: "Nunito", sans-serif; font-style: normal; font-weight: 900; font-size: .62em; line-height: 1; margin-left: .1em; }
 .pvPop { animation: pvPop .26s ease forwards !important; pointer-events: none; }
 @keyframes pvPop { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
+
+/* v5.4 closing stage */
+.clTitle { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: clamp(38px, 5vw, 62px); line-height: 1.04; text-wrap: balance; }
+.clEnd { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(38px, 5.2vw, 64px); line-height: 1.15; margin: 0; color: #fff8ec; }
+.clEnd span { display: block; }
+.clPhone { max-width: 460px; margin: 0 auto; padding: 26px 16px 40px; display: flex; flex-direction: column; align-items: center; }
+.clEye { font-weight: 900; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #ffd166; margin: 0 0 8px; }
+.clHead { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05; margin: 0 0 20px; }
+.clBox { width: 100%; padding: 16px 14px 18px; }
+.clQuote { max-width: 100%; margin-top: 14px; }
+.clPara { margin: 0 0 12px; text-wrap: balance; word-break: normal; overflow-wrap: normal; hyphens: none; }
+.clPara:last-child { margin-bottom: 0; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT, clampPrompt } from "@/lib/church-lesson";
+import { CLOSING_QUOTE, CLOSING_STAGE, HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT, clampStage } from "@/lib/church-lesson";
 import { Hex } from "./icons";
 import s from "./lesson.module.css";
 
@@ -67,7 +67,7 @@ export function VisitorClient() {
         if (!res.ok) return;
         const j = await res.json();
         if (stop) return;
-        if (typeof j.activePrompt === "number") setActive(clampPrompt(j.activePrompt));
+        if (typeof j.activePrompt === "number") setActive(clampStage(j.activePrompt));
         setAudioPlaying(j.audioPlaying === true);
       } catch {}
     };
@@ -78,12 +78,12 @@ export function VisitorClient() {
     return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, []);
 
-  const liveId = HEROES[active - 1].id;
+  const liveId = HEROES[Math.min(active, PROMPT_COUNT) - 1].id;
 
   // New section from the teacher: every phone snaps to that hero; the shelf stays down but pulses with a "New" tag.
   useEffect(() => {
     if (prevActive.current !== active) {
-      setViewId(HEROES[active - 1].id);
+      if (active <= PROMPT_COUNT) setViewId(HEROES[active - 1].id);
       if (prevActive.current !== null) {
         setReopen(false); setText(""); setErr(""); setFresh(true); setPulse(true); setOpen(false);
         const t = setTimeout(() => setPulse(false), 3500);
@@ -96,7 +96,7 @@ export function VisitorClient() {
 
   // Audio from the presenter: jump to the live hero while it plays; when it stops, invite answers.
   useEffect(() => {
-    if (audioPlaying) { setViewId(HEROES[active - 1].id); setOpen(false); window.scrollTo({ top: 0 }); }
+    if (audioPlaying) { if (active <= PROMPT_COUNT) setViewId(HEROES[active - 1].id); setOpen(false); window.scrollTo({ top: 0 }); }
     else if (prevAudio.current) {
       setPulse(true);
       const t = setTimeout(() => setPulse(false), 3500);
@@ -156,6 +156,26 @@ export function VisitorClient() {
 
   const FontLink = <link rel="stylesheet" href={FONTS} precedence="default" />;
   if (!ready) return <div className={s.shell}>{FontLink}</div>;
+
+  // v5.4: Closing stage. No sash, no answer shelf; the closing passage lights up while the presenter plays it.
+  if (active === CLOSING_STAGE) {
+    return (
+      <div className={s.shell}>
+        {FontLink}
+        <div className={s.clPhone} data-testid="closing-phone">
+          <p className={s.clEye}>Closing · Christ-Centered Unity</p>
+          <h1 className={s.clHead}>President Uchtdorf’s<br />Testimony</h1>
+          <div className={s.tie + " " + s.clBox + (audioPlaying ? " " + s.listen : "")} data-testid="tie" data-listening={audioPlaying ? "1" : "0"}>
+            {audioPlaying && <span className={s.listenTag} data-testid="listening"><span className={s.wave} aria-hidden="true"><i /><i /><i /><i /></span>Listening to President Uchtdorf</span>}
+            <span className={s.pill} data-testid="pill">Uchtdorf · Closing testimony</span>
+            <div className={s.line + " " + s.clQuote} data-testid="closing-quote">
+              {CLOSING_QUOTE.split("\n").map((para, i) => <p key={i} className={s.clPara}>{para}</p>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const n = HEROES.length;
   const idx = Math.max(0, HEROES.findIndex((h) => h.id === viewId));
