@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HEROES, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
+import { QrSvg } from "../icons";
 import s from "../lesson.module.css";
 
 type Frag = { id: string; hero_id: string | null; fragment: string; prompt_index: number; created_at: string };
@@ -24,6 +25,10 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const [playing, setPlaying] = useState(false);
   const [prog, setProg] = useState({ t: 0, d: 0 });
   const [vp, setVp] = useState(0);
+  const [qr, setQr] = useState(false);
+  const [fs, setFs] = useState(false);
+  const [done, setDone] = useState(false);
+  const [toast, setToast] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -80,12 +85,49 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     await postState(active, false);
   }
 
+  function showToast(msg: string, ms: number) { setToast(msg); setTimeout(() => setToast((t) => (t === msg ? "" : t)), ms); }
+
   async function reset() {
+    if (done) return;
     if (!confirm) { setConfirm(true); setTimeout(() => setConfirm(false), 4000); return; }
     setConfirm(false);
-    await fetch("/api/church-lesson/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey }) }).catch(() => {});
+    let ok = true;
+    try {
+      const res = await fetch("/api/church-lesson/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey }) });
+      ok = res.ok;
+    } catch { ok = false; }
     stopAudio(); setActive(1); holdUntil.current = Date.now() + 4000;
     load();
+    setDone(true); setTimeout(() => setDone(false), 2500);
+    showToast(ok ? "Session reset ✓" : "Reset didn’t go through. Tap RS again.", 2500);
+  }
+
+  // Fullscreen (with the Safari / iPadOS webkit fallback). Older iPad Safari can't, so point to Add to Home Screen.
+  useEffect(() => {
+    const on = () => { const d = document as any; setFs(!!(d.fullscreenElement || d.webkitFullscreenElement)); };
+    document.addEventListener("fullscreenchange", on); document.addEventListener("webkitfullscreenchange", on);
+    return () => { document.removeEventListener("fullscreenchange", on); document.removeEventListener("webkitfullscreenchange", on); };
+  }, []);
+
+  useEffect(() => {
+    if (!qr) return;
+    const on = (e: KeyboardEvent) => { if (e.key === "Escape") setQr(false); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [qr]);
+
+  async function toggleFs() {
+    const d = document as any; const el = document.documentElement as any;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) {
+        if (d.exitFullscreen) await d.exitFullscreen(); else if (d.webkitExitFullscreen) d.webkitExitFullscreen();
+        return;
+      }
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else { showToast("Tip: Share → Add to Home Screen for full screen", 3000); return; }
+      setTimeout(() => { if (!(d.fullscreenElement || d.webkitFullscreenElement)) showToast("Tip: Share → Add to Home Screen for full screen", 3000); }, 700);
+    } catch { showToast("Tip: Share → Add to Home Screen for full screen", 3000); }
   }
 
   const promptFrags = useMemo(() => stats.fragments.filter((f) => (f.prompt_index || 1) === active), [stats.fragments, active]);
@@ -175,9 +217,23 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
             <button type="button" className={s.pvBtn + (mode === "words" ? " " + s.pvOn : "")} onClick={() => setMode("words")}>Key words</button></>}
           <span className={s.pvSep} />
           <span className={s.pvMeta}>{promptFrags.length} answers{!online ? " · reconnecting…" : ""}</span>
+          <span className={s.pvSep} />
+          <button type="button" className={s.pvBtn + (qr ? " " + s.pvOn : "")} onClick={() => setQr(true)} data-testid="p-qr" aria-label="Show QR code">QR</button>
+          <button type="button" className={s.pvBtn} onClick={toggleFs} data-testid="p-fs" aria-label={fs ? "Exit full screen" : "Full screen"}>{fs ? "⛶ Exit" : "⛶ Fullscreen"}</button>
         </div>
       </div>
-      <button type="button" className={s.pvRs + (confirm ? " " + s.pvRsOn : "")} onClick={reset} aria-label="Reset session" data-testid="rs">{confirm ? "RS?" : "RS"}</button>
+      <button type="button" className={s.pvRs + (confirm ? " " + s.pvRsOn : "") + (done ? " " + s.pvRsDone : "")} onClick={reset} aria-label="Reset session" data-testid="rs">{done ? "✓" : confirm ? "RS?" : "RS"}</button>
+      {toast && <div className={s.pvToast} role="status" data-testid="p-toast">{toast}</div>}
+      {qr && (
+        <div className={s.pvQrBack} onClick={() => setQr(false)} data-testid="qr-overlay">
+          <div className={s.pvQrCard} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Scan to join">
+            <h2 className={s.pvQrHead}>Scan to join</h2>
+            <span className={s.pvQrTile}><QrSvg size={380} /></span>
+            <div className={s.pvQrUrl}>milkywayphotographersguild.com/l/pzdimczip3bd</div>
+            <button type="button" className={s.pvQrClose} onClick={() => setQr(false)} data-testid="qr-close">Close</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

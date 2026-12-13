@@ -25,7 +25,7 @@ const glue = (t: string) => {
 const renderLine = (line: string) => {
   const parts = line.split("\n");
   if (parts.length === 1) return glue(line);
-  return parts.map((p, i) => <span key={i} className={s.lineBlock}>{i === parts.length - 1 && p.split(" ").length <= 6 ? p.split(" ").join("\u00A0") : glue(p)}</span>);
+  return parts.map((p, i) => <span key={i} className={s.lineBlock}>{i === parts.length - 1 && p.split(" ").length <= 6 ? p.split(" ").join("\u00A0") : i < parts.length - 1 ? p : glue(p)}</span>);
 };
 
 export function VisitorClient() {
@@ -201,7 +201,7 @@ export function VisitorClient() {
           </div>
           <div key={view.id} className={s.who}>
             <h1 className={s.wName} data-testid="who-name">{view.name}</h1>
-            <p className={s.wEye}>Exemplifies Uchtdorf’s<br />message by</p>
+            <p className={s.wEye}>Exemplifies{"\u00A0"}Uchtdorf’s message{"\u00A0"}by</p>
             <p className={s.wTake} data-testid="who-take" style={{ borderColor: view.color }}>{view.takeaway}</p>
           </div>
         </div>
