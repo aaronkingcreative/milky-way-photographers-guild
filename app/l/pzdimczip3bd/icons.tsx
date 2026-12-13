@@ -33,7 +33,7 @@ const TAB = "93,26 113,26 113,85.8 59.8,115.5 50,98 93,74";
 export function Hex({ color, icon, size, chosen = false }: { color: string; icon: string; size: number; chosen?: boolean }) {
   const px = size * 1.4;
   return (
-    <svg width={px} height={px} viewBox="-20 -20 140 140" style={{ display: "block", margin: -size * 0.2, overflow: "visible", filter: "drop-shadow(0 5px 8px rgba(4,12,28,.35))" }} aria-hidden="true">
+    <svg width={px} height={px} viewBox="-20 -20 140 140" style={{ display: "block", pointerEvents: "none", margin: -size * 0.2, overflow: "visible", filter: "drop-shadow(0 5px 8px rgba(4,12,28,.35))" }} aria-hidden="true">
       {chosen && (
         <g data-testid="chosen-tab">
           <polygon points={TAB} fill="#ff6f61" stroke="#fff8ec" strokeWidth="3.5" strokeLinejoin="round" />
