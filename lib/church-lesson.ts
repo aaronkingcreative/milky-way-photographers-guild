@@ -37,7 +37,7 @@ export const HEROES: Hero[] = [
   },
   {
     id: "ammon", name: "Ammon", role: "Loving his enemies", takeaway: "Loving his enemies", color: "#ffb26b", icon: "ammon",
-    quotes: [{ text: "God is mindful of every people, whatsoever land they may be in; yea, he numbereth his people, and his bowels of mercy are over all the earth.", ref: "Alma 26:37" }],
+    quotes: [{ text: "God is mindful of every people, whatsoever land they may be in;\nyea, he numbereth his people, and his bowels of mercy are over all the earth.", ref: "Alma 26:37" }],
     uchtdorf: { section: "Christ unites us", clip: "/audio/church-lesson/clip-4.mp3", line: "However, while Jesus Christ is reaching across worldly boundaries to unite Heavenly Father’s family,\nSatan is seeking to divide us." },
   },
   {

@@ -25,7 +25,7 @@ const glue = (t: string) => {
 const renderLine = (line: string) => {
   const parts = line.split("\n");
   if (parts.length === 1) return glue(line);
-  return parts.map((p, i) => <span key={i} className={s.lineBlock}>{i === parts.length - 1 ? p.split(" ").join("\u00A0") : glue(p)}</span>);
+  return parts.map((p, i) => <span key={i} className={s.lineBlock}>{i === parts.length - 1 && p.split(" ").length <= 6 ? p.split(" ").join("\u00A0") : glue(p)}</span>);
 };
 
 export function VisitorClient() {
@@ -210,7 +210,7 @@ export function VisitorClient() {
           <div className={s.mark} aria-hidden="true">“</div>
           {view.quotes.map((q, i) => (
             <p key={q.ref} className={s.quote + (i > 0 ? " " + s.quote2 : "")}>
-              “{glue(q.text)}”
+              “{renderLine(q.text)}”
               <span className={s.ref}>{q.about ? "About " + view.name + " · " : ""}{q.ref}</span>
             </p>
           ))}
