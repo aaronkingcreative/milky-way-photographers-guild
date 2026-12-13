@@ -189,7 +189,7 @@ export function VisitorClient() {
             {HEROES.map((h, i) => {
               let rel = ((i - idx) % n + n) % n; if (rel > n / 2) rel -= n;
               const r = Math.max(-3, Math.min(3, rel));
-              const visible = Math.abs(r) <= 2;
+              const visible = Math.abs(r) <= 1;
               const k = Math.max(0, Math.min(4, r + 2));
               return (
                 <button key={h.id} type="button" className={s.sashItem} data-testid={"sash-" + h.id} data-rel={r} aria-label={h.name + (h.id === myHero ? " (your hero)" : "")} tabIndex={r === 0 ? -1 : 0}
