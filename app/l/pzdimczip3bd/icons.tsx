@@ -1,31 +1,51 @@
-import s from "./lesson.module.css";
-
-export function Hex({ color, icon, size, ring }: { color: string; icon: string; size: number; ring?: boolean }) {
-  const inner = ring ? size - 7 : size;
-  return (
-    <span className={s.hexWrap}>
-      <span className={s.hex} style={{ width: size, height: size, background: ring ? "#fff8ec" : "transparent" }}>
-        <span className={s.hex} style={{ width: inner, height: inner, background: color, color: "#102347" }}>
-          <HeroIcon name={icon} size={Math.round(inner * 0.5)} />
-        </span>
-      </span>
-    </span>
-  );
+// Hero glyphs: stylized monograms inspired by Egyptian hieroglyphs and Paleo-Hebrew letters (the scripts
+// the Book of Mormon says its record was written in). They are artistic nods, not literal transliterations.
+function Glyph({ name }: { name: string }) {
+  switch (name) {
+    case "nephi": // Paleo-Hebrew nun: the snake / fish line, with an eye
+      return <><path d="M5 17c0-4 5-4 5-8s-4-4-4-1 4 3 6 6 2 5 6 2" /><circle cx="17.5" cy="17" r="1.1" fill="currentColor" /></>;
+    case "benjamin": // Paleo-Hebrew bet: the house with its door
+      return <><path d="M4.5 21V4.5h15V21" /><path d="M9.5 21v-8h5v8" /><path d="M3 21h18" /></>;
+    case "alma": // Paleo-Hebrew aleph: the ox head with horns
+      return <><path d="M6 8h12l-6 13z" /><path d="M6 8C3.5 7 2.5 5 2.5 2.8M18 8c2.5-1 3.5-3 3.5-5.2" /></>;
+    case "ammon": // Egyptian Amun: the twin tall plumes on a base
+      return <><path d="M8.5 20V8a2.2 4.5 0 0 1 4.4 0v12" /><path d="M12.9 20V5a2.2 4 0 0 1 4.4 0v15" /><path d="M5 21h14" /></>;
+    case "moroni": // Paleo-Hebrew mem: the water wave with its tail
+      return <><path d="M2.5 11c2.2-4.5 4.4-4.5 6.5 0s4.3 4.5 6.5 0 3-3 4.5-1" /><path d="M20 10v11" /><path d="M2.5 17c2.2-3 4.4-3 6.5 0" /></>;
+    default: // mormon: Egyptian owl (the "m" sign)
+      return <><path d="M12 21c-4 0-6-3.8-6-9s2-8 6-8 6 2.8 6 8-2 9-6 9z" /><circle cx="9.3" cy="10.5" r="1.7" /><circle cx="14.7" cy="10.5" r="1.7" /><path d="M12 12.5V15" /><path d="M7 5.5 5 2.5M17 5.5l2-3" /></>;
+  }
 }
 
 export function HeroIcon({ name, size = 28 }: { name: string; size?: number }) {
-  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-  switch (name) {
-    case "path": return <svg {...common}><path d="M12 21c-4-3-6-6-6-10a6 6 0 0 1 12 0c0 4-2 7-6 10z" /><circle cx="12" cy="11" r="2.2" /></svg>;
-    case "crown": return <svg {...common}><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z" /><path d="M5 19h14" /></svg>;
-    case "water": return <svg {...common}><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /><path d="M9 15a3 3 0 0 0 3 3" /></svg>;
-    case "heart": return <svg {...common}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>;
-    case "hand": return <svg {...common}><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12" /><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V12" /><path d="M14 11V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.4-1.8L8 14" /></svg>;
-    case "banner": return <svg {...common}><path d="M5 21V3" /><path d="M5 4h12l-2.5 4L17 12H5" /></svg>;
-    case "flame": return <svg {...common}><path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z" /></svg>;
-    case "book": return <svg {...common}><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z" /><path d="M4 21a2 2 0 0 1 2-2h13" /><path d="M10 7h5M12.5 5v5" /></svg>;
-    default: return <svg {...common}><circle cx="12" cy="12" r="8" /></svg>;
-  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <Glyph name={name} />
+    </svg>
+  );
+}
+
+// Pointy-top hexagon in a 100x100 box. Vertices: top (50,2), upper-right (93,26), lower-right (93,74),
+// bottom (50,98), lower-left (7,74), upper-left (7,26). "Chosen" adds a border plus a tab that hugs the two
+// right-hand faces (upper-right to lower-right, then lower-right to bottom) with a checkmark.
+const HEX = "50,2 93,26 93,74 50,98 7,74 7,26";
+const TAB = "93,26 113,26 113,85.8 59.8,115.5 50,98 93,74";
+export function Hex({ color, icon, size, chosen = false }: { color: string; icon: string; size: number; chosen?: boolean }) {
+  const px = size * 1.4;
+  return (
+    <svg width={px} height={px} viewBox="-20 -20 140 140" style={{ display: "block", margin: -size * 0.2, overflow: "visible", filter: "drop-shadow(0 5px 8px rgba(4,12,28,.35))" }} aria-hidden="true">
+      {chosen && (
+        <g data-testid="chosen-tab">
+          <polygon points={TAB} fill="#ff6f61" stroke="#fff8ec" strokeWidth="3.5" strokeLinejoin="round" />
+          <path d="M96.5 61l4.8 5.8 8.4-10.6" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+      <polygon points={HEX} fill={color} stroke={chosen ? "#fff8ec" : color} strokeWidth={chosen ? 4 : 6} strokeLinejoin="round" />
+      <svg x="25" y="25" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#102347" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <Glyph name={icon} />
+      </svg>
+    </svg>
+  );
 }
 
 export function QrSvg({ size = 260 }: { size?: number }) {
