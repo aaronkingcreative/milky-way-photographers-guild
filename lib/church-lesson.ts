@@ -18,7 +18,7 @@ export const HEROES: Hero[] = [
     id: "moroni", name: "Captain Moroni", role: "United his people", takeaway: "Uniting his people", color: "#8cc8ff", icon: "moroni",
     quotes: [
       { text: "A man that did not delight in bloodshed;", ref: "Alma 48:11", about: true },
-      { text: "If all men had been, and were, and ever would be, like unto Moroni, behold, the very powers of hell would have been shaken forever.", ref: "Alma 48:17", about: true },
+      { text: "If all men had been, and were, and ever would be, like unto Moroni,\nbehold, the very powers of hell would have been shaken forever.", ref: "Alma 48:17", about: true },
     ],
     uchtdorf: { section: "One in Christ", clip: "/audio/church-lesson/clip-1.mp3", line: "Throughout history, people have united over a variety of purposes. … Others unite around hobbies, professional interests, or even love for a favorite soccer team or brand of soft drink." },
   },
@@ -26,7 +26,7 @@ export const HEROES: Hero[] = [
     id: "alma", name: "Alma", role: "Hearts knit together", takeaway: "Knitting hearts together", color: "#7be0c3", icon: "alma",
     quotes: [
       { text: "Willing to bear one another’s burdens, that they may be light;", ref: "Mosiah 18:8" },
-      { text: "Having their hearts knit together in unity and in love one towards another.", ref: "Mosiah 18:21" },
+      { text: "Having their hearts knit together in unity and\nin love one towards another.", ref: "Mosiah 18:21" },
     ],
     uchtdorf: { section: "Baptism unites us", clip: "/audio/church-lesson/clip-2.mp3", line: "However, it is also a unifying one. It joins us to a worldwide community of Saints. Through baptism, we become not only covenant individuals but also part of a covenant people." },
   },
@@ -52,7 +52,7 @@ export const HEROES: Hero[] = [
     id: "mormon", name: "Mormon", role: "Taught pure love", takeaway: "Teaching pure love", color: "#c8e87a", icon: "mormon",
     quotes: [
       { text: "Charity is the pure love of Christ, and it endureth forever;", ref: "Moroni 7:47" },
-      { text: "There were no robbers, nor murderers, neither were there Lamanites, nor any manner of -ites; but they were in one, the children of Christ.", ref: "4 Nephi 1:17" },
+      { text: "There were no robbers, nor murderers, neither were there Lamanites, nor any manner of ‑ites; but they were in one, the children of Christ.", ref: "4 Nephi 1:17" },
     ],
     uchtdorf: { section: "Love unites us", clip: "/audio/church-lesson/clip-6.mp3", line: "In the Savior’s Church, it is not our political views, culture, or personal interests that unite us. It is our love for God and neighbor, God’s children. It is our commitment to our covenants with Jesus Christ and to His restored gospel. We are “one in Christ.”" },
   },

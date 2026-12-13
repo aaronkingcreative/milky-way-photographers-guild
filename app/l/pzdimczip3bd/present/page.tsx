@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Christ-Centered Unity · Presenter",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Christ-Centered Unity" },
 };
 
 export default async function PresenterPage({ searchParams }: { searchParams: Promise<{ key?: string | string[] }> }) {
