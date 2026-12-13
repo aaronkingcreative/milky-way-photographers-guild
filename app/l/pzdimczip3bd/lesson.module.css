@@ -187,3 +187,12 @@
 .csTri { margin-left: 7px; }
 .csStatus { font-weight: 800; font-size: 16px; color: rgba(255,248,236,.72); min-height: 22px; }
 .csSkip { font: inherit; font-weight: 800; font-size: 15px; background: none; border: 0; color: rgba(255,248,236,.5); text-decoration: underline; text-underline-offset: 4px; padding: 8px 14px; cursor: pointer; }
+
+/* v5.3 presenter: tap once to arm, tap again to remove */
+.pvRemovable { cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: box-shadow .15s ease, background .15s ease, transform .15s ease; }
+.pvChip.pvRemovable { padding: .26em .72em; }
+.pvArmed { box-shadow: 0 0 0 .1em #ff6f61, 0 0 .5em .12em rgba(255,111,97,.55) !important; background: #ffe3df !important; }
+.pvArmedWord { text-shadow: 0 0 .3em rgba(255,111,97,.7); }
+.pvArmHint { display: inline-grid; place-items: center; width: .95em; height: .95em; border-radius: 50%; background: #ff6f61; color: #fff; font-family: "Nunito", sans-serif; font-style: normal; font-weight: 900; font-size: .62em; line-height: 1; margin-left: .1em; }
+.pvPop { animation: pvPop .26s ease forwards !important; pointer-events: none; }
+@keyframes pvPop { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
