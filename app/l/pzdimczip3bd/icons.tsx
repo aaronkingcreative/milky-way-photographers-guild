@@ -73,8 +73,8 @@ export function Hex({ color, icon, size, chosen = false }: { color: string; icon
       </svg>
       {chosen && (
         <g data-testid="chosen-tab">
-          <path d={BADGE} fill="#ff6f61" stroke="#fff8ec" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M77 106.5l4.6 5 8.2-10.4" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={BADGE} fill="#fff8ec" stroke="#fff8ec" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M77 106.5l4.6 5 8.2-10.4" fill="none" stroke="#0e223d" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       )}
     </svg>

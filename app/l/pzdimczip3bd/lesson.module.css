@@ -39,7 +39,7 @@
 .ref { display: block; margin-top: 5px; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 12.5px; letter-spacing: .15em; text-transform: uppercase; color: #ff8f7f; }
 .divider { width: 64px; height: 3px; border-radius: 3px; background: rgba(207,230,255,.45); margin: 20px 0 14px; }
 .tie { position: relative; display: flex; flex-direction: column; align-items: center; }
-.pill { font-weight: 900; font-size: 14.5px; letter-spacing: .08em; text-transform: uppercase; color: #ffd166; background: rgba(255,209,102,.12); border: 2.5px solid rgba(255,209,102,.9); padding: 10px 20px; border-radius: 24px; line-height: 1.25; max-width: 100%; text-wrap: balance; }
+.pill { font-weight: 900; font-size: min(14px, 3.55vw); letter-spacing: .055em; text-transform: uppercase; color: #ffd166; background: rgba(255,209,102,.12); border: 2.5px solid rgba(255,209,102,.9); padding: 9px 16px; border-radius: 24px; line-height: 1.2; max-width: 100%; white-space: nowrap; }
 .line { margin: 14px 0 0; font-family: "Fraunces", Georgia, "Times New Roman", serif; font-style: italic; font-weight: 600; font-size: 18px; line-height: 1.4; color: #cfe6ff; max-width: 345px; text-wrap: balance; }
 
 .sashInner { position: absolute; inset: 0; }
@@ -137,3 +137,21 @@
 .pvMeta { font-weight: 800; font-size: 12px; color: rgba(255,248,236,.85); }
 .pvRs { position: fixed; right: 12px; bottom: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,248,236,.35); background: transparent; color: rgba(255,248,236,.6); font: inherit; font-weight: 900; font-size: 10.5px; letter-spacing: .02em; cursor: pointer; padding: 0; display: grid; place-items: center; opacity: .65; }
 .pvRsOn { background: #ff6f61; border-color: #ff6f61; color: #fff; opacity: 1; }
+
+/* v5: forced-break blocks and the live follow-along quote box */
+.lineBlock { display: block; text-wrap: balance; }
+.tie { transition: background .4s ease, box-shadow .4s ease, border-color .4s ease, padding .3s ease; border: 2px solid transparent; border-radius: 22px; }
+.listen { background: rgba(255,248,236,.07); border-color: rgba(255,209,102,.75); box-shadow: 0 0 0 4px rgba(255,209,102,.12), 0 14px 34px rgba(4,12,28,.45), 0 0 28px rgba(255,209,102,.22); padding: 14px 12px 18px; margin: 0 -6px; animation: listenGlow 2.4s ease-in-out infinite; }
+.listen .line { font-size: 20px; color: #fff8ec; }
+.listenTag { display: inline-flex; align-items: center; gap: 8px; font-weight: 900; font-size: 12.5px; letter-spacing: .04em; color: #ffd166; margin-bottom: 10px; }
+.wave { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.wave i { width: 3px; height: 100%; border-radius: 2px; background: #ffd166; animation: wave 1s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: .15s; }
+.wave i:nth-child(3) { animation-delay: .3s; }
+.wave i:nth-child(4) { animation-delay: .45s; }
+@keyframes wave { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+@keyframes listenGlow { 0%, 100% { box-shadow: 0 0 0 4px rgba(255,209,102,.12), 0 14px 34px rgba(4,12,28,.45), 0 0 22px rgba(255,209,102,.18); } 50% { box-shadow: 0 0 0 5px rgba(255,209,102,.2), 0 14px 34px rgba(4,12,28,.45), 0 0 34px rgba(255,209,102,.32); } }
+.pvEyebrow { flex: none; font-weight: 900; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,209,102,.8); padding-top: 14px; }
+.pvPlay { position: relative; overflow: hidden; min-width: 128px; border-color: rgba(255,209,102,.7); color: #ffd166; }
+.pvPlayOn { background: rgba(255,209,102,.16); }
+.pvProg { position: absolute; left: 0; bottom: 0; height: 3px; background: #ffd166; transition: width .25s linear; }

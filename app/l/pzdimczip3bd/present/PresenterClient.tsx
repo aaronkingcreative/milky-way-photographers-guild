@@ -2,14 +2,11 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HEROES, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
-import { Hex, QrSvg } from "../icons";
 import s from "../lesson.module.css";
 
 type Frag = { id: string; hero_id: string | null; fragment: string; prompt_index: number; created_at: string };
-type Stats = { counts: Record<string, number>; totalPicks: number; fragments: Frag[]; activePrompt: number };
-type Stage = "heroes" | "cloud" | "both";
+type Stats = { counts: Record<string, number>; totalPicks: number; fragments: Frag[]; activePrompt: number; audioPlaying?: boolean };
 
-const VISITOR_URL = "milkywayphotographersguild.com/l/pzdimczip3bd";
 const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap";
 const STOP = new Set("a an the and or but of to in on at for with by from up down out over into as is was were be been am are it its i me my we our us you your he she they them their his her this that these those not no so too very just almost didn't didnt dont don't did do does had has have will would could should can got get when what who how why there here then than about after before because".split(" "));
 const heroColor = (id: string | null) => HEROES.find((h) => h.id === id)?.color || "#fff8ec";
@@ -18,12 +15,14 @@ const WORD_COLORS = ["#ffd166", "#ff9a8a", "#7be0c3", "#8cc8ff", "#c9b0ff", "#ff
 export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const [stats, setStats] = useState<Stats>({ counts: {}, totalPicks: 0, fragments: [], activePrompt: 1 });
   const [active, setActive] = useState(1);
-  const [stage, setStage] = useState<Stage>("cloud");
   const [mode, setMode] = useState<"fragments" | "words">("fragments");
   const [online, setOnline] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const holdUntil = useRef(0);
   const cloudRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [prog, setProg] = useState({ t: 0, d: 0 });
   const [vp, setVp] = useState(0);
 
   const load = useCallback(async () => {
@@ -48,24 +47,47 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     return () => window.removeEventListener("resize", on);
   }, []);
 
+  async function postState(prompt: number, audioPlaying: boolean) {
+    try {
+      await fetch("/api/church-lesson/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey, activePrompt: prompt, audioPlaying }) });
+    } catch { setOnline(false); }
+  }
+
+  function stopAudio() {
+    const a = audioRef.current;
+    if (a) { a.pause(); try { a.currentTime = 0; } catch {} }
+    setPlaying(false); setProg({ t: 0, d: 0 });
+  }
+
   async function setPrompt(n: number) {
     const v = Math.min(PROMPT_COUNT, Math.max(1, n));
+    stopAudio();
     setActive(v); holdUntil.current = Date.now() + 4000;
-    try {
-      await fetch("/api/church-lesson/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey, activePrompt: v }) });
-    } catch { setOnline(false); }
+    await postState(v, false);
+  }
+
+  async function togglePlay() {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) { a.pause(); setPlaying(false); holdUntil.current = Date.now() + 4000; await postState(active, false); return; }
+    try { await a.play(); setPlaying(true); holdUntil.current = Date.now() + 4000; await postState(active, true); } catch { setPlaying(false); }
+  }
+
+  async function onEnded() {
+    setPlaying(false);
+    const a = audioRef.current; if (a) { try { a.currentTime = 0; } catch {} }
+    setProg((p) => ({ t: 0, d: p.d }));
+    await postState(active, false);
   }
 
   async function reset() {
     if (!confirm) { setConfirm(true); setTimeout(() => setConfirm(false), 4000); return; }
     setConfirm(false);
     await fetch("/api/church-lesson/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey }) }).catch(() => {});
-    setActive(1); holdUntil.current = Date.now() + 4000;
+    stopAudio(); setActive(1); holdUntil.current = Date.now() + 4000;
     load();
   }
 
-  const ranked = useMemo(() => HEROES.map((h) => ({ ...h, n: stats.counts[h.id] || 0 })).sort((a, b) => b.n - a.n), [stats.counts]);
-  const max = Math.max(1, ...ranked.map((h) => h.n));
   const promptFrags = useMemo(() => stats.fragments.filter((f) => (f.prompt_index || 1) === active), [stats.fragments, active]);
 
   const grouped = useMemo(() => {
@@ -88,7 +110,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 80);
   }, [promptFrags]);
   const wMax = Math.max(1, ...words.map((w) => w[1]));
-  const showCloud = stage !== "heroes";
+  const showCloud = true;
 
   // Auto-fit: find the largest base font size at which the whole cloud still fits its free area.
   useLayoutEffect(() => {
@@ -101,29 +123,11 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
       if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) hi = mid; else lo = mid;
     }
     el.style.setProperty("--fs", lo + "px");
-  }, [grouped, words, mode, stage, showCloud, vp, active]);
+  }, [grouped, words, mode, showCloud, vp, active]);
 
   const prompt = PROMPTS[active - 1] || PROMPTS[0];
-
-  const heroesView = (
-    <div className={s.pvHeroes}>
-      <div className={s.pvBars}>
-        {ranked.map((h, i) => (
-          <div key={h.id} className={s.pvBarRow}>
-            <span className={s.pvBarName}><Hex color={h.color} icon={h.icon} size={34} />{h.name}</span>
-            <span className={s.pvTrack + (i === 0 && h.n > 0 ? " " + s.pvTop : "")}><span className={s.barFill} style={{ width: (h.n / max) * 100 + "%", background: h.color }} /></span>
-            <span className={s.pvCount}>{h.n}</span>
-          </div>
-        ))}
-      </div>
-      {stage === "heroes" && (
-        <div className={s.pvQr}>
-          <span className={s.qrTile}><QrSvg size={190} /></span>
-          <div className={s.qrUrl}>{VISITOR_URL}</div>
-        </div>
-      )}
-    </div>
-  );
+  const hero = HEROES[active - 1] || HEROES[0];
+  const left = Math.max(0, Math.ceil(prog.d - prog.t));
 
   const cloud = (
     <div ref={cloudRef} className={s.pvCloud} data-testid="fragment-cloud" data-count={promptFrags.length}>
@@ -144,12 +148,10 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   return (
     <div className={s.pvShell}>
       <link rel="stylesheet" href={FONTS} precedence="default" />
+      <audio ref={audioRef} src={hero.uchtdorf.clip} preload="auto" onEnded={onEnded} onTimeUpdate={(e) => setProg({ t: e.currentTarget.currentTime, d: e.currentTarget.duration || 0 })} onLoadedMetadata={(e) => setProg({ t: 0, d: e.currentTarget.duration || 0 })} data-testid="p-audio" />
+      <div className={s.pvEyebrow} data-testid="p-eyebrow">Section {active} of {PROMPT_COUNT} · {hero.name}</div>
       <h1 className={s.pvQuestion} data-testid="p-question">{prompt.q}</h1>
-      <div className={s.pvStage}>
-        {stage === "heroes" && heroesView}
-        {stage !== "heroes" && cloud}
-        {stage === "both" && <div className={s.pvStrip}>{ranked.map((h) => <span key={h.id}><Hex color={h.color} icon={h.icon} size={22} />{h.n}</span>)}</div>}
-      </div>
+      <div className={s.pvStage}>{cloud}</div>
 
       <div className={s.pvDock}>
         <div className={s.pvRow} data-testid="p-numbers">
@@ -164,14 +166,15 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
             <button type="button" className={s.pvBtn} onClick={() => setPrompt(active + 1)} disabled={active >= PROMPT_COUNT} aria-label="Next prompt">Next →</button>
           </span>
           <span className={s.pvSep} />
-          <button type="button" className={s.pvBtn + (stage === "heroes" ? " " + s.pvOn : "")} onClick={() => setStage("heroes")}>Hero picks</button>
-          <button type="button" className={s.pvBtn + (stage === "cloud" ? " " + s.pvOn : "")} onClick={() => setStage("cloud")}>Word cloud</button>
-          <button type="button" className={s.pvBtn + (stage === "both" ? " " + s.pvOn : "")} onClick={() => setStage("both")}>Both</button>
-          {showCloud && <><span className={s.pvSep} />
+          <button type="button" className={s.pvBtn + " " + s.pvPlay + (playing ? " " + s.pvPlayOn : "")} onClick={togglePlay} data-testid="p-play" aria-label={playing ? "Pause Uchtdorf clip" : "Play Uchtdorf clip"}>
+            {playing ? "⏸ Pause · " + left + "s" : "▶ Play Uchtdorf"}
+            <span className={s.pvProg} style={{ width: (prog.d ? (prog.t / prog.d) * 100 : 0) + "%" }} />
+          </button>
+          {<><span className={s.pvSep} />
             <button type="button" className={s.pvBtn + (mode === "fragments" ? " " + s.pvOn : "")} onClick={() => setMode("fragments")}>Fragments</button>
             <button type="button" className={s.pvBtn + (mode === "words" ? " " + s.pvOn : "")} onClick={() => setMode("words")}>Key words</button></>}
           <span className={s.pvSep} />
-          <span className={s.pvMeta}>{stats.totalPicks} picks · {promptFrags.length} answers{!online ? " · reconnecting…" : ""}</span>
+          <span className={s.pvMeta}>{promptFrags.length} answers{!online ? " · reconnecting…" : ""}</span>
         </div>
       </div>
       <button type="button" className={s.pvRs + (confirm ? " " + s.pvRsOn : "")} onClick={reset} aria-label="Reset session" data-testid="rs">{confirm ? "RS?" : "RS"}</button>

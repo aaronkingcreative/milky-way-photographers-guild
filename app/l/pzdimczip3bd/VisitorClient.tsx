@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
+import { HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT, clampPrompt } from "@/lib/church-lesson";
 import { Hex } from "./icons";
 import s from "./lesson.module.css";
 
 const MAX = 70;
-const HERO_KEY = "cl-myhero-" + LESSON_SLUG;
-const PICK_KEY = "cl-pickid-" + LESSON_SLUG;
 const ANS_KEY = "cl-answers-" + LESSON_SLUG;
 const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&family=Fraunces:ital,opsz,wght@1,9..144,600&display=swap";
 
@@ -23,13 +21,18 @@ const glue = (t: string) => {
   const n = w.length >= 12 ? 5 : w.length >= 7 ? 4 : 0;
   return n ? w.slice(0, -n).join(" ") + " " + w.slice(-n).join("\u00A0") : t;
 };
+// "\n" in a line forces a break: each part is its own balanced block, and a final short sentence stays whole.
+const renderLine = (line: string) => {
+  const parts = line.split("\n");
+  if (parts.length === 1) return glue(line);
+  return parts.map((p, i) => <span key={i} className={s.lineBlock}>{i === parts.length - 1 ? p.split(" ").join("\u00A0") : glue(p)}</span>);
+};
 
 export function VisitorClient() {
   const [ready, setReady] = useState(false);
-  const [myHero, setMyHero] = useState<string | null>(null);
-  const [switching, setSwitching] = useState(false);
   const [viewId, setViewId] = useState<string>(HEROES[0].id);
   const [active, setActive] = useState(1);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [reopen, setReopen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -42,24 +45,20 @@ export function VisitorClient() {
   const [hint, setHint] = useState(false);
   const shelfRef = useRef<HTMLDivElement>(null);
   const prevActive = useRef<number | null>(null);
+  const prevAudio = useRef(false);
   const dragY = useRef<number | null>(null);
   const sashStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
-  const pickId = useRef<string | null>(null);
-  const queue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     try {
-      const id = sessionStorage.getItem(HERO_KEY);
-      if (id && HEROES.some((h) => h.id === id)) { setMyHero(id); setViewId(id); }
-      pickId.current = sessionStorage.getItem(PICK_KEY);
       const a = sessionStorage.getItem(ANS_KEY);
       if (a) setAnswers(JSON.parse(a));
     } catch {}
     setReady(true);
   }, []);
 
-  // Poll the teacher's active prompt: a tiny GET every 2.5s, no websocket.
+  // Poll the teacher's live section and audio flag: a tiny GET every 1.8s, no websocket.
   useEffect(() => {
     let stop = false;
     const tick = async () => {
@@ -67,26 +66,45 @@ export function VisitorClient() {
         const res = await fetch("/api/church-lesson/state?slug=" + LESSON_SLUG, { cache: "no-store" });
         if (!res.ok) return;
         const j = await res.json();
-        if (!stop && typeof j.activePrompt === "number") setActive(j.activePrompt);
+        if (stop) return;
+        if (typeof j.activePrompt === "number") setActive(clampPrompt(j.activePrompt));
+        setAudioPlaying(j.audioPlaying === true);
       } catch {}
     };
     tick();
-    const t = setInterval(tick, 2500);
+    const t = setInterval(tick, 1800);
     const vis = () => { if (document.visibilityState === "visible") tick(); };
     document.addEventListener("visibilitychange", vis);
     return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, []);
 
-  // New prompt from the teacher: the shelf stays down (never covers reading) but pulses with a "New" tag.
+  const liveId = HEROES[active - 1].id;
+
+  // New section from the teacher: every phone snaps to that hero; the shelf stays down but pulses with a "New" tag.
   useEffect(() => {
-    if (prevActive.current !== null && prevActive.current !== active) {
-      setReopen(false); setText(""); setErr(""); setFresh(true); setPulse(true);
-      const t = setTimeout(() => setPulse(false), 3500);
-      prevActive.current = active;
-      return () => clearTimeout(t);
+    if (prevActive.current !== active) {
+      setViewId(HEROES[active - 1].id);
+      if (prevActive.current !== null) {
+        setReopen(false); setText(""); setErr(""); setFresh(true); setPulse(true); setOpen(false);
+        const t = setTimeout(() => setPulse(false), 3500);
+        prevActive.current = active;
+        return () => clearTimeout(t);
+      }
     }
     prevActive.current = active;
   }, [active]);
+
+  // Audio from the presenter: jump to the live hero while it plays; when it stops, invite answers.
+  useEffect(() => {
+    if (audioPlaying) { setViewId(HEROES[active - 1].id); setOpen(false); window.scrollTo({ top: 0 }); }
+    else if (prevAudio.current) {
+      setPulse(true);
+      const t = setTimeout(() => setPulse(false), 3500);
+      prevAudio.current = false;
+      return () => clearTimeout(t);
+    }
+    prevAudio.current = audioPlaying;
+  }, [audioPlaying, active]);
 
   useEffect(() => {
     const el = shelfRef.current;
@@ -94,36 +112,15 @@ export function VisitorClient() {
     const ro = new ResizeObserver(() => setShelfH(Math.ceil(el.getBoundingClientRect().height)));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ready, myHero, switching]);
+  }, [ready]);
 
   // One-time swipe hint when the lesson screen appears: the sash rolls once, an arrow pulses, then it settles.
-  const lessonShown = ready && !!myHero && !switching;
   useEffect(() => {
-    if (!lessonShown) return;
+    if (!ready) return;
     setHint(true);
     const t = setTimeout(() => setHint(false), 2700);
     return () => clearTimeout(t);
-  }, [lessonShown]);
-
-  function savePick(heroId: string) {
-    queue.current = queue.current.then(async () => {
-      try {
-        const res = await fetch("/api/church-lesson/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId, pickId: pickId.current }) });
-        const j = await res.json();
-        if (j?.id) { pickId.current = j.id; try { sessionStorage.setItem(PICK_KEY, j.id); } catch {} }
-      } catch {}
-    });
-  }
-
-  function chooseHero(id: string) {
-    if (id !== myHero) {
-      setMyHero(id);
-      try { sessionStorage.setItem(HERO_KEY, id); } catch {}
-      savePick(id); // first pick inserts, a later switch updates the same row
-    }
-    setViewId(id); setSwitching(false); setOpen(false);
-    window.scrollTo({ top: 0 });
-  }
+  }, [ready]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -131,7 +128,7 @@ export function VisitorClient() {
     if (!fragment) { setErr("Type a few words first."); return; }
     setBusy(true); setErr("");
     try {
-      const res = await fetch("/api/church-lesson/fragment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: myHero, promptIndex: active, fragment }) });
+      const res = await fetch("/api/church-lesson/fragment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: liveId, promptIndex: active, fragment }) });
       if (!res.ok) throw new Error();
       const next = { ...answers, [active]: (answers[active] || 0) + 1 };
       setAnswers(next);
@@ -142,7 +139,7 @@ export function VisitorClient() {
     } finally { setBusy(false); }
   }
 
-  const prompt = PROMPTS[Math.min(PROMPT_COUNT, Math.max(1, active)) - 1];
+  const prompt = PROMPTS[active - 1];
   const answered = (answers[active] || 0) > 0;
   const showDone = answered && !reopen;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -160,33 +157,11 @@ export function VisitorClient() {
   const FontLink = <link rel="stylesheet" href={FONTS} precedence="default" />;
   if (!ready) return <div className={s.shell}>{FontLink}</div>;
 
-  if (!myHero || switching) {
-    return (
-      <div className={s.shell}>
-        {FontLink}
-        <div className={s.center} data-testid="picker">
-          <p className={s.eyebrow}>Christ-Centered Unity</p>
-          <h1 className={s.big}>Pick your hero</h1>
-          <p className={s.subtle}>Who’s representing you today?</p>
-          <div className={s.pickGrid}>
-            {HEROES.map((h) => (
-              <button key={h.id} type="button" className={s.pickBtn} onClick={() => chooseHero(h.id)} aria-label={h.name + (h.id === myHero ? " (selected)" : "")}>
-                <Hex color={h.color} icon={h.icon} size={88} chosen={h.id === myHero} />
-                <span className={s.pickName}>{h.name}</span>
-                <span className={s.pickRole}>{h.role}</span>
-              </button>
-            ))}
-          </div>
-          {myHero && <button type="button" className={s.back} onClick={() => setSwitching(false)}>Keep {HEROES.find((h) => h.id === myHero)?.name}</button>}
-        </div>
-      </div>
-    );
-  }
-
   const n = HEROES.length;
   const idx = Math.max(0, HEROES.findIndex((h) => h.id === viewId));
   const view = HEROES[idx];
   const step = (d: number) => setViewId(HEROES[(idx + d + n) % n].id);
+  const listening = audioPlaying && view.id === liveId;
 
   const onSashDown = (e: React.PointerEvent) => { sashStart.current = { x: e.clientX, y: e.clientY }; swiped.current = false; };
   const onSashUp = (e: React.PointerEvent) => {
@@ -210,10 +185,10 @@ export function VisitorClient() {
               const visible = Math.abs(r) <= 1;
               const k = Math.max(0, Math.min(4, r + 2));
               return (
-                <button key={h.id} type="button" className={s.sashItem} data-testid={"sash-" + h.id} data-rel={r} aria-label={h.name + (h.id === myHero ? " (your hero)" : "")} tabIndex={r === 0 ? -1 : 0}
+                <button key={h.id} type="button" className={s.sashItem} data-testid={"sash-" + h.id} data-rel={r} aria-label={h.name + (h.id === liveId ? " (live section)" : "")} tabIndex={r === 0 ? -1 : 0}
                   style={{ transform: "translate(" + POS_X[k] + "px," + POS_Y[k] + "px) scale(" + POS_SCALE[k] + ")", opacity: visible ? POS_OPACITY[k] : 0, zIndex: 10 - Math.abs(r), pointerEvents: visible ? "auto" : "none" }}
                   onClick={() => { if (swiped.current) { swiped.current = false; return; } if (r !== 0) setViewId(h.id); }}>
-                  <Hex color={h.color} icon={h.icon} size={96} chosen={h.id === myHero && r === 0} />
+                  <Hex color={h.color} icon={h.icon} size={96} chosen={h.id === liveId} />
                 </button>
               );
             })}
@@ -223,7 +198,6 @@ export function VisitorClient() {
                 <path d="M21 4L5 36" /><path d="M21 4v9M21 4h-9" /><path d="M5 36v-9M5 36h9" />
               </svg>
             )}
-            {view.id !== myHero && <button type="button" className={s.makeMine} data-testid="make-mine" onClick={() => chooseHero(view.id)}>Make my hero</button>}
           </div>
           <div key={view.id} className={s.who}>
             <h1 className={s.wName} data-testid="who-name">{view.name}</h1>
@@ -241,9 +215,10 @@ export function VisitorClient() {
             </p>
           ))}
           <div className={s.divider} />
-          <div className={s.tie}>
+          <div className={s.tie + (listening ? " " + s.listen : "")} data-testid="tie" data-listening={listening ? "1" : "0"}>
+            {listening && <span className={s.listenTag} data-testid="listening"><span className={s.wave} aria-hidden="true"><i /><i /><i /><i /></span>Listening to President Uchtdorf</span>}
             <span className={s.pill} data-testid="pill">Uchtdorf · {view.uchtdorf.section}</span>
-            <p className={s.line} data-testid="line">{glue(view.uchtdorf.line)}</p>
+            <p className={s.line} data-testid="line">{renderLine(view.uchtdorf.line)}</p>
           </div>
         </div>
       </div>
