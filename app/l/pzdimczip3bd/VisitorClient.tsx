@@ -210,7 +210,7 @@ export function VisitorClient() {
           <div className={s.mark} aria-hidden="true">“</div>
           {view.quotes.map((q, i) => (
             <p key={q.ref} className={s.quote + (i > 0 ? " " + s.quote2 : "")}>
-              “{renderLine(q.text)}”
+              {renderLine("“" + q.text + "”")}
               <span className={s.ref}>{q.about ? "About " + view.name + " · " : ""}{q.ref}</span>
             </p>
           ))}
