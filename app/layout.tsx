@@ -8,6 +8,7 @@ import { AvatarHoverLayer } from "@/components/AvatarHoverLayer";
 import { Suspense } from "react";
 import { MetaPixelBootstrap } from "@/components/MetaPixelBootstrap";
 import { MetaPixel } from "@/components/MetaPixel";
+import { ChromeGate } from "@/components/ChromeGate";
 
 const faviconUrl =
   "https://lzeljgbudkqpbmbbbsex.supabase.co/storage/v1/object/public/site-assets/logos/MWPG_Logo_FAVICON.png";
@@ -32,13 +33,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <MetaPixelBootstrap />
       </head>
       <body>
-        <MetaPixel />
-        <Suspense fallback={null}><NavProgress /></Suspense>
+        <ChromeGate><MetaPixel /></ChromeGate>
+        <ChromeGate><Suspense fallback={null}><NavProgress /></Suspense></ChromeGate>
         <AuthHashHandler />
-        <Header />
+        <ChromeGate><Header /></ChromeGate>
         <main>{children}</main>
-        <Footer />
-        <AvatarHoverLayer />
+        <ChromeGate><Footer /></ChromeGate>
+        <ChromeGate><AvatarHoverLayer /></ChromeGate>
       </body>
     </html>
   );
