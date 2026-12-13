@@ -128,7 +128,7 @@
 .pvQr { text-align: center; }
 .pvStrip { flex: none; display: flex; justify-content: center; gap: 22px; padding: 6px 0; font-weight: 900; font-size: 15px; color: rgba(255,248,236,.8); }
 .pvStrip span { display: inline-flex; align-items: center; gap: 6px; }
-.pvDock { flex: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px; padding: 4px 56px 10px; opacity: .6; white-space: nowrap; }
+.pvDock { flex: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 6px; padding: 4px 56px 10px; opacity: .85; white-space: nowrap; }
 .pvRow { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 4px; }
 .pvBtn { font: inherit; font-weight: 800; font-size: 12px; height: 28px; min-width: 28px; padding: 0 10px; border-radius: 999px; background: transparent; color: #fff8ec; border: 1px solid rgba(255,248,236,.35); cursor: pointer; }
 .pvBtn:disabled { opacity: .35; }
@@ -210,3 +210,23 @@
 .clPara:last-child { margin-bottom: 0; }
 
 .clQuote, .listen .clQuote { font-size: 18px; }
+
+/* v5.5: share, revisit, restart, back from closing */
+.topBar { position: relative; z-index: 40; max-width: 460px; margin: 0 auto; padding: 8px 10px 0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.shareBtn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 900; font-size: 13px; color: rgba(255,248,236,.88); background: rgba(255,248,236,.1); border: 1.5px solid rgba(255,248,236,.38); border-radius: 999px; padding: 6px 13px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shBack { position: fixed; inset: 0; z-index: 120; background: rgba(6,16,34,.84); display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
+.shCard { background: #fff8ec; color: #0e223d; border-radius: 26px; padding: 20px 18px 16px; width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.shHead { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 26px; margin: 0; line-height: 1.05; }
+.shSub { margin: 0; font-weight: 700; font-size: 14.5px; color: #3b5277; text-wrap: balance; }
+.shQr { display: block; background: #fff; border-radius: 14px; padding: 6px; line-height: 0; border: 1px solid rgba(14,34,61,.1); }
+.shQr svg { width: min(230px, 56vw); height: min(230px, 56vw); display: block; }
+.shLink { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: clamp(16px, 4.8vw, 21px); color: #0e223d; word-break: normal; overflow-wrap: normal; }
+.shRow { display: flex; gap: 10px; width: 100%; }
+.shBtn { flex: 1; font: inherit; font-weight: 900; font-size: 16px; border-radius: 999px; border: 2px solid #0e223d; background: #fff; color: #0e223d; padding: 11px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; }
+.shPrimary { width: 100%; background: #0e223d; color: #fff8ec; }
+.shClose { font: inherit; font-weight: 800; font-size: 15px; background: none; border: 0; color: #3b5277; text-decoration: underline; text-underline-offset: 3px; padding: 6px 12px; cursor: pointer; }
+.clActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.clRevisit { font: inherit; font-weight: 900; font-size: 16px; border-radius: 999px; border: 2px solid #ffd166; background: rgba(255,209,102,.14); color: #ffd166; padding: 11px 22px; cursor: pointer; }
+.csActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.csRestart { font: inherit; font-weight: 800; font-size: 15px; background: none; border: 1.5px solid rgba(255,248,236,.4); color: rgba(255,248,236,.82); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.csBack { font: inherit; font-weight: 900; font-size: 16px; border-radius: 999px; border: 2px solid #ffd166; background: rgba(255,209,102,.16); color: #ffd166; padding: 9px 20px; cursor: pointer; }
