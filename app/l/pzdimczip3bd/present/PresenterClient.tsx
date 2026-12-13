@@ -157,6 +157,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
             <button key={q.n} type="button" className={s.pvBtn + (q.n === active ? " " + s.pvOn : "")} onClick={() => setPrompt(q.n)} aria-label={"Prompt " + q.n}>{q.n}</button>
           ))}
         </div>
+        <span className={s.pvSep} />
         <div className={s.pvRow}>
           <span data-testid="p-prevnext" className={s.pvRow} style={{ gap: 6 }}>
             <button type="button" className={s.pvBtn} onClick={() => setPrompt(active - 1)} disabled={active <= 1} aria-label="Previous prompt">← Prev</button>
