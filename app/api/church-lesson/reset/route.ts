@@ -1,0 +1,17 @@
+import { NextResponse } from "next/server";
+import { LESSON_SLUG } from "@/lib/church-lesson";
+import { isPresenterKey, lessonAdmin } from "@/lib/church-lesson.server";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => null) as { key?: string } | null;
+  if (!isPresenterKey(body?.key)) return NextResponse.json({ error: "not found" }, { status: 404 });
+  const db = lessonAdmin();
+  const [a, b] = await Promise.all([
+    db.from("church_lesson_picks").delete().eq("session_slug", LESSON_SLUG),
+    db.from("church_lesson_fragments").delete().eq("session_slug", LESSON_SLUG),
+  ]);
+  if (a.error || b.error) return NextResponse.json({ error: "reset failed" }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
