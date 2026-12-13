@@ -11,6 +11,12 @@ type Stats = { counts: Record<string, number>; totalPicks: number; fragments: Fr
 const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap";
 const STOP = new Set("a an the and or but of to in on at for with by from up down out over into as is was were be been am are it its i me my we our us you your he she they them their his her this that these those not no so too very just almost didn't didnt dont don't did do does had has have will would could should can got get when what who how why there here then than about after before because".split(" "));
 const heroColor = (id: string | null) => HEROES.find((h) => h.id === id)?.color || "#fff8ec";
+// Removal matching, identical to /api/church-lesson/remove.
+const fragKey = (t: string) => t.toLowerCase().replace(/[^a-z0-9' ]/g, "").replace(/\s+/g, " ").trim();
+const wordsOf = (t: string) => t.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z' ]/g, " ").split(/\s+/).map((w) => w.replace(/^'+|'+$/g, "")).filter(Boolean);
+type Removal = { prompt: number; mode: "fragment" | "word"; value: string };
+const isRemoved = (f: Frag, list: Removal[]) => list.some((h) => h.prompt === (f.prompt_index || 1) && (h.mode === "word" ? wordsOf(f.fragment).includes(h.value) : fragKey(f.fragment) === fragKey(h.value)));
+
 const WORD_COLORS = ["#ffd166", "#ff9a8a", "#7be0c3", "#8cc8ff", "#c9b0ff", "#ffb26b", "#c8e87a", "#ff8fb8"];
 
 export function PresenterClient({ presenterKey }: { presenterKey: string }) {
@@ -29,6 +35,11 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const [fs, setFs] = useState(false);
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState("");
+  // v5.3: tap an answer once to arm it, tap it again to remove it.
+  const [armed, setArmed] = useState<string | null>(null);
+  const [popping, setPopping] = useState<string | null>(null);
+  const [hidden, setHidden] = useState<Removal[]>([]);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // v5.2: each freshly selected section opens on the Clip Stage (hero + big play circle) until the clip ends or Aaron taps "Show question".
   const [revealed, setRevealed] = useState(false);
   const statsRef = useRef<Stats>(stats);
@@ -73,6 +84,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
 
   async function setPrompt(n: number) {
     const v = Math.min(PROMPT_COUNT, Math.max(1, n));
+    disarm();
     stopAudio();
     if (v !== active) setRevealed(stageFor(v));
     setActive(v); holdUntil.current = Date.now() + 4000;
@@ -139,7 +151,38 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     } catch { showToast("Tip: Share → Add to Home Screen for full screen", 3000); }
   }
 
-  const promptFrags = useMemo(() => stats.fragments.filter((f) => (f.prompt_index || 1) === active), [stats.fragments, active]);
+  // Drop optimistic removals once the server no longer returns those answers.
+  useEffect(() => {
+    setHidden((h) => { const next = h.filter((x) => stats.fragments.some((f) => isRemoved(f, [x]))); return next.length === h.length ? h : next; });
+  }, [stats.fragments]);
+
+  function disarm() { if (armTimer.current) clearTimeout(armTimer.current); setArmed(null); }
+
+  function tapItem(e: React.MouseEvent, key: string, mode: "fragment" | "word", value: string) {
+    e.stopPropagation();
+    if (popping) return;
+    if (armed !== key) {
+      if (armTimer.current) clearTimeout(armTimer.current);
+      setArmed(key);
+      armTimer.current = setTimeout(() => setArmed((a) => (a === key ? null : a)), 3000);
+      return;
+    }
+    disarm();
+    const rm: Removal = { prompt: active, mode, value };
+    setPopping(key);
+    setTimeout(async () => {
+      setHidden((h) => [...h, rm]); setPopping(null);
+      let ok = true;
+      try {
+        const res = await fetch("/api/church-lesson/remove", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey, promptIndex: rm.prompt, mode, value }) });
+        ok = res.ok;
+      } catch { ok = false; }
+      if (!ok) { setHidden((h) => h.filter((x) => x !== rm)); showToast("Couldn’t remove that answer. Try again.", 2500); }
+      else load();
+    }, 260);
+  }
+
+  const promptFrags = useMemo(() => stats.fragments.filter((f) => (f.prompt_index || 1) === active && !isRemoved(f, hidden)), [stats.fragments, active, hidden]);
 
   const grouped = useMemo(() => {
     const m = new Map<string, { text: string; n: number; hero: string | null }>();
@@ -209,16 +252,21 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   );
 
   const cloud = (
-    <div ref={cloudRef} className={s.pvCloud} data-testid="fragment-cloud" data-count={promptFrags.length}>
+    <div ref={cloudRef} className={s.pvCloud} data-testid="fragment-cloud" data-count={promptFrags.length} onClick={() => { if (armed) disarm(); }}>
       {promptFrags.length === 0 ? <p className={s.pvEmpty}>Answers appear here</p> : mode === "fragments" ? (
         grouped.map((g, i) => (
-          <span key={g.text + i} className={s.pvChip} style={{ fontSize: "calc(var(--fs, 28px) * " + (1 + Math.min(3, g.n - 1) * 0.28) + ")", borderColor: heroColor(g.hero), transform: "rotate(" + ((i % 3) - 1) * 0.6 + "deg)" }}>
+          (() => { const key = "f:" + fragKey(g.text); const on = armed === key; return (
+          <span key={g.text + i} role="button" data-testid="chip" data-armed={on ? "1" : "0"} onClick={(e) => tapItem(e, key, "fragment", g.text)} className={s.pvChip + " " + s.pvRemovable + (on ? " " + s.pvArmed : "") + (popping === key ? " " + s.pvPop : "")} style={{ fontSize: "calc(var(--fs, 28px) * " + (1 + Math.min(3, g.n - 1) * 0.28) + ")", borderColor: on ? "#ff6f61" : heroColor(g.hero), transform: "rotate(" + (on ? 0 : ((i % 3) - 1) * 0.6) + "deg)" }}>
             {g.text}{g.n > 1 && <span className={s.chipCount}>×{g.n}</span>}
+            {on && <span className={s.pvArmHint} aria-hidden="true">×</span>}
           </span>
+        ); })()
         ))
       ) : (
         words.map(([w, n], i) => (
-          <span key={w} className={s.word} style={{ fontSize: "calc(var(--fs, 28px) * " + (0.8 + (n / wMax) * 1.6) + ")", color: WORD_COLORS[i % WORD_COLORS.length] }}>{w}</span>
+          (() => { const key = "w:" + w; const on = armed === key; return (
+          <span key={w} role="button" data-testid="chip" data-armed={on ? "1" : "0"} onClick={(e) => tapItem(e, key, "word", w)} className={s.word + " " + s.pvRemovable + (on ? " " + s.pvArmed + " " + s.pvArmedWord : "") + (popping === key ? " " + s.pvPop : "")} style={{ fontSize: "calc(var(--fs, 28px) * " + (0.8 + (n / wMax) * 1.6) + ")", color: on ? "#ff8f82" : WORD_COLORS[i % WORD_COLORS.length] }}>{w}{on && <span className={s.pvArmHint} aria-hidden="true">×</span>}</span>
+        ); })()
         ))
       )}
     </div>
