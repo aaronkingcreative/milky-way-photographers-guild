@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { HEROES, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
+import { CLOSING_CLIP, CLOSING_END_LINE, CLOSING_STAGE, HEROES, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
 import { Hex, QrSvg } from "../icons";
 import s from "../lesson.module.css";
 
@@ -42,6 +42,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // v5.2: each freshly selected section opens on the Clip Stage (hero + big play circle) until the clip ends or Aaron taps "Show question".
   const [revealed, setRevealed] = useState(false);
+  const [closingDone, setClosingDone] = useState(false);
   const statsRef = useRef<Stats>(stats);
   statsRef.current = stats;
   const stageFor = (n: number) => statsRef.current.fragments.some((f) => (f.prompt_index || 1) === n);
@@ -83,10 +84,10 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   }
 
   async function setPrompt(n: number) {
-    const v = Math.min(PROMPT_COUNT, Math.max(1, n));
+    const v = Math.min(CLOSING_STAGE, Math.max(1, n));
     disarm();
     stopAudio();
-    if (v !== active) setRevealed(stageFor(v));
+    if (v !== active) { setRevealed(v <= PROMPT_COUNT && stageFor(v)); setClosingDone(false); }
     setActive(v); holdUntil.current = Date.now() + 4000;
     await postState(v, false);
   }
@@ -100,7 +101,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
 
   async function onEnded() {
     setPlaying(false);
-    setRevealed(true);
+    if (active === CLOSING_STAGE) setClosingDone(true); else setRevealed(true);
     const a = audioRef.current; if (a) { try { a.currentTime = 0; } catch {} }
     setProg((p) => ({ t: 0, d: p.d }));
     await postState(active, false);
@@ -117,7 +118,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
       const res = await fetch("/api/church-lesson/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey }) });
       ok = res.ok;
     } catch { ok = false; }
-    stopAudio(); setActive(1); setRevealed(false); holdUntil.current = Date.now() + 4000;
+    stopAudio(); setActive(1); setRevealed(false); setClosingDone(false); holdUntil.current = Date.now() + 4000;
     load();
     setDone(true); setTimeout(() => setDone(false), 2500);
     showToast(ok ? "Session reset ✓" : "Reset didn’t go through. Tap RS again.", 2500);
@@ -220,7 +221,8 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   }, [grouped, words, mode, showCloud, vp, active]);
 
   const prompt = PROMPTS[active - 1] || PROMPTS[0];
-  const hero = HEROES[active - 1] || HEROES[0];
+  const closing = active === CLOSING_STAGE;
+  const hero = HEROES[Math.min(active, PROMPT_COUNT) - 1] || HEROES[0];
   const left = Math.max(0, Math.ceil(prog.d - prog.t));
   const frac = prog.d ? Math.min(1, prog.t / prog.d) : 0;
   const RING = 2 * Math.PI * 70;
@@ -272,11 +274,34 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     </div>
   );
 
+  const closingStage = (
+    <div className={s.csWrap} data-testid="closing-stage" data-done={closingDone ? "1" : "0"}>
+      <div className={s.csEyebrow}>Closing</div>
+      {closingDone && !playing ? (<>
+        <p className={s.clEnd} data-testid="closing-end">{CLOSING_END_LINE.split("\n").map((l, i) => <span key={i}>{l}</span>)}</p>
+        <div className={s.csLabel}>President Uchtdorf · Christ-Centered Unity</div>
+      </>) : (<>
+        <div className={s.clTitle} data-testid="closing-title">President Uchtdorf’s Testimony</div>
+        <div className={s.csLabel}>The end of “Christ-Centered Unity”</div>
+      </>)}
+      <button type="button" className={s.csPlay} onClick={togglePlay} data-testid="cs-play" aria-label={playing ? "Pause Uchtdorf clip" : "Play Uchtdorf clip"}>
+        <svg className={s.csRing} viewBox="0 0 160 160" aria-hidden="true">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,248,236,.22)" strokeWidth="6" />
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#ffd166" strokeWidth="6" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - frac)} transform="rotate(-90 80 80)" style={{ transition: "stroke-dashoffset .25s linear" }} />
+        </svg>
+        {playing
+          ? <svg className={s.csIcon} viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="#fff8ec" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="#fff8ec" /></svg>
+          : <svg className={s.csIcon + " " + s.csTri} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.3-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2z" fill="#fff8ec" /></svg>}
+      </button>
+      <div className={s.csStatus} data-testid="cs-status">{playing ? "Listening to President Uchtdorf · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : prog.t > 0 ? "Paused · " + left + "s left" : closingDone ? "Tap to play it again" : "Tap to play President Uchtdorf’s testimony"}</div>
+    </div>
+  );
+
   return (
     <div className={s.pvShell}>
       <link rel="stylesheet" href={FONTS} precedence="default" />
-      <audio ref={audioRef} src={hero.uchtdorf.clip} preload="auto" onEnded={onEnded} onTimeUpdate={(e) => setProg({ t: e.currentTarget.currentTime, d: e.currentTarget.duration || 0 })} onLoadedMetadata={(e) => setProg({ t: 0, d: e.currentTarget.duration || 0 })} data-testid="p-audio" />
-      {clipStage ? clip : (<>
+      <audio ref={audioRef} src={closing ? CLOSING_CLIP : hero.uchtdorf.clip} preload="auto" onEnded={onEnded} onTimeUpdate={(e) => setProg({ t: e.currentTarget.currentTime, d: e.currentTarget.duration || 0 })} onLoadedMetadata={(e) => setProg({ t: 0, d: e.currentTarget.duration || 0 })} data-testid="p-audio" />
+      {closing ? closingStage : clipStage ? clip : (<>
       <div className={s.pvEyebrow} data-testid="p-eyebrow">Section {active} of {PROMPT_COUNT} · {hero.name}</div>
       <h1 className={s.pvQuestion} data-testid="p-question">{prompt.q}</h1>
       <div className={s.pvStage}>{cloud}</div>
@@ -287,23 +312,24 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
           {PROMPTS.map((q) => (
             <button key={q.n} type="button" className={s.pvBtn + (q.n === active ? " " + s.pvOn : "")} onClick={() => setPrompt(q.n)} aria-label={"Prompt " + q.n}>{q.n}</button>
           ))}
+          <button type="button" className={s.pvBtn + (closing ? " " + s.pvOn : "")} onClick={() => setPrompt(CLOSING_STAGE)} aria-label="Closing" data-testid="p-closing">✦ Close</button>
         </div>
         <span className={s.pvSep} />
         <div className={s.pvRow}>
           <span data-testid="p-prevnext" className={s.pvRow} style={{ gap: 6 }}>
             <button type="button" className={s.pvBtn} onClick={() => setPrompt(active - 1)} disabled={active <= 1} aria-label="Previous prompt">← Prev</button>
-            <button type="button" className={s.pvBtn} onClick={() => setPrompt(active + 1)} disabled={active >= PROMPT_COUNT} aria-label="Next prompt">Next →</button>
+            <button type="button" className={s.pvBtn} onClick={() => setPrompt(active + 1)} disabled={active >= CLOSING_STAGE} aria-label="Next prompt">Next →</button>
           </span>
           <span className={s.pvSep} />
           <button type="button" className={s.pvBtn + " " + s.pvPlay + (playing ? " " + s.pvPlayOn : "")} onClick={togglePlay} data-testid="p-play" aria-label={playing ? "Pause Uchtdorf clip" : "Play Uchtdorf clip"}>
             {playing ? "⏸ Pause · " + left + "s" : "▶ Play Uchtdorf"}
             <span className={s.pvProg} style={{ width: (prog.d ? (prog.t / prog.d) * 100 : 0) + "%" }} />
           </button>
-          {<><span className={s.pvSep} />
+          {!closing && <><span className={s.pvSep} />
             <button type="button" className={s.pvBtn + (mode === "fragments" ? " " + s.pvOn : "")} onClick={() => setMode("fragments")}>Fragments</button>
             <button type="button" className={s.pvBtn + (mode === "words" ? " " + s.pvOn : "")} onClick={() => setMode("words")}>Key words</button></>}
           <span className={s.pvSep} />
-          <span className={s.pvMeta}>{promptFrags.length} answers{!online ? " · reconnecting…" : ""}</span>
+          <span className={s.pvMeta}>{closing ? "Closing testimony" : promptFrags.length + " answers"}{!online ? " · reconnecting…" : ""}</span>
           <span className={s.pvSep} />
           <button type="button" className={s.pvBtn + (qr ? " " + s.pvOn : "")} onClick={() => setQr(true)} data-testid="p-qr" aria-label="Show QR code">QR</button>
           <button type="button" className={s.pvBtn} onClick={toggleFs} data-testid="p-fs" aria-label={fs ? "Exit full screen" : "Full screen"}>{fs ? "⛶ Exit" : "⛶ Fullscreen"}</button>
