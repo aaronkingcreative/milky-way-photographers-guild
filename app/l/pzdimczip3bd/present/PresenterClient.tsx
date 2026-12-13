@@ -92,10 +92,22 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     await postState(v, false);
   }
 
+  // v5.5: restart the current clip from the beginning and keep it playing (phones stay in listening mode).
+  async function restartClip() {
+    const a = audioRef.current;
+    if (!a) return;
+    try { a.currentTime = 0; } catch {}
+    setProg((pr) => ({ t: 0, d: pr.d }));
+    if (closing) setClosingDone(false);
+    try { await a.play(); setPlaying(true); holdUntil.current = Date.now() + 4000; await postState(active, true); } catch { setPlaying(false); }
+  }
+
   async function togglePlay() {
     const a = audioRef.current;
     if (!a) return;
     if (playing) { a.pause(); setPlaying(false); holdUntil.current = Date.now() + 4000; await postState(active, false); return; }
+    if (a.ended || (a.duration && a.currentTime >= a.duration - 0.05)) { try { a.currentTime = 0; } catch {} }
+    if (closing) setClosingDone(false);
     try { await a.play(); setPlaying(true); holdUntil.current = Date.now() + 4000; await postState(active, true); } catch { setPlaying(false); }
   }
 
@@ -249,6 +261,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
           : <svg className={s.csIcon + " " + s.csTri} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.3-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2z" fill="#fff8ec" /></svg>}
       </button>
       <div className={s.csStatus} data-testid="cs-status">{playing ? "Listening to President Uchtdorf · " + left + "s" : prog.t > 0 ? "Paused · " + left + "s left" : "Tap to play President Uchtdorf"}</div>
+      <button type="button" className={s.csRestart} onClick={restartClip} data-testid="cs-restart" aria-label="Restart clip">↺ Restart clip</button>
       <button type="button" className={s.csSkip} onClick={() => setRevealed(true)} data-testid="cs-skip">Show question →</button>
     </div>
   );
@@ -294,6 +307,10 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
           : <svg className={s.csIcon + " " + s.csTri} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.3-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2z" fill="#fff8ec" /></svg>}
       </button>
       <div className={s.csStatus} data-testid="cs-status">{playing ? "Listening to President Uchtdorf · " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") : prog.t > 0 ? "Paused · " + left + "s left" : closingDone ? "Tap to play it again" : "Tap to play President Uchtdorf’s testimony"}</div>
+      <div className={s.csActions}>
+        <button type="button" className={s.csRestart} onClick={restartClip} data-testid="cs-restart" aria-label="Restart clip">↺ Restart clip</button>
+        <button type="button" className={s.csBack} onClick={() => setPrompt(PROMPT_COUNT)} data-testid="closing-back">← Back to the lesson</button>
+      </div>
     </div>
   );
 
@@ -325,6 +342,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
             {playing ? "⏸ Pause · " + left + "s" : "▶ Play Uchtdorf"}
             <span className={s.pvProg} style={{ width: (prog.d ? (prog.t / prog.d) * 100 : 0) + "%" }} />
           </button>
+          <button type="button" className={s.pvBtn} onClick={restartClip} data-testid="p-restart" aria-label="Restart clip">↺ Restart</button>
           {!closing && <><span className={s.pvSep} />
             <button type="button" className={s.pvBtn + (mode === "fragments" ? " " + s.pvOn : "")} onClick={() => setMode("fragments")}>Fragments</button>
             <button type="button" className={s.pvBtn + (mode === "words" ? " " + s.pvOn : "")} onClick={() => setMode("words")}>Key words</button></>}

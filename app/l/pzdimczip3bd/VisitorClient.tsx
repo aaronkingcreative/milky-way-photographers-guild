@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CLOSING_QUOTE, CLOSING_STAGE, HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT, clampStage } from "@/lib/church-lesson";
 import { Hex } from "./icons";
+import { ShareButton } from "./share";
 import s from "./lesson.module.css";
 
 const MAX = 70;
@@ -43,6 +44,9 @@ export function VisitorClient() {
   const [err, setErr] = useState("");
   const [shelfH, setShelfH] = useState(52);
   const [hint, setHint] = useState(false);
+  // v5.5: after Closing, participants can revisit the 6 sections while the presenter stays on Closing.
+  const [revisit, setRevisit] = useState(false);
+  const prevAudioFlag = useRef(false);
   const shelfRef = useRef<HTMLDivElement>(null);
   const prevActive = useRef<number | null>(null);
   const prevAudio = useRef(false);
@@ -69,6 +73,8 @@ export function VisitorClient() {
         if (stop) return;
         if (typeof j.activePrompt === "number") setActive(clampStage(j.activePrompt));
         setAudioPlaying(j.audioPlaying === true);
+        if (j.audioPlaying === true && !prevAudioFlag.current) setRevisit(false);
+        prevAudioFlag.current = j.audioPlaying === true;
       } catch {}
     };
     tick();
@@ -83,7 +89,9 @@ export function VisitorClient() {
   // New section from the teacher: every phone snaps to that hero; the shelf stays down but pulses with a "New" tag.
   useEffect(() => {
     if (prevActive.current !== active) {
+      setRevisit(false);
       if (active <= PROMPT_COUNT) setViewId(HEROES[active - 1].id);
+      else setViewId(HEROES[PROMPT_COUNT - 1].id);
       if (prevActive.current !== null) {
         setReopen(false); setText(""); setErr(""); setFresh(true); setPulse(true); setOpen(false);
         const t = setTimeout(() => setPulse(false), 3500);
@@ -158,7 +166,7 @@ export function VisitorClient() {
   if (!ready) return <div className={s.shell}>{FontLink}</div>;
 
   // v5.4: Closing stage. No sash, no answer shelf; the closing passage lights up while the presenter plays it.
-  if (active === CLOSING_STAGE) {
+  if (active === CLOSING_STAGE && !revisit) {
     return (
       <div className={s.shell}>
         {FontLink}
@@ -171,6 +179,10 @@ export function VisitorClient() {
             <div className={s.line + " " + s.clQuote} data-testid="closing-quote">
               {CLOSING_QUOTE.split("\n").map((para, i) => <p key={i} className={s.clPara}>{(() => { const w = para.split(" "); const k = Math.min(5, Math.floor(w.length / 2)); return k >= 3 ? w.slice(0, -k).join(" ") + " " + w.slice(-k).join("\u00A0") : para; })()}</p>)}
             </div>
+          </div>
+          <div className={s.clActions}>
+            <button type="button" className={s.clRevisit} onClick={() => { setRevisit(true); setViewId(HEROES[PROMPT_COUNT - 1].id); window.scrollTo({ top: 0 }); }} data-testid="revisit">Revisit the lesson</button>
+            <ShareButton />
           </div>
         </div>
       </div>
@@ -195,7 +207,11 @@ export function VisitorClient() {
   return (
     <div className={s.shell}>
       {FontLink}
-      <div className={s.scroll} style={{ paddingBottom: shelfH + 28 }}>
+      <div className={s.topBar}>
+        {active === CLOSING_STAGE && revisit && <button type="button" className={s.shareBtn} onClick={() => { setRevisit(false); window.scrollTo({ top: 0 }); }} data-testid="back-closing">← Back to closing</button>}
+        <ShareButton />
+      </div>
+      <div className={s.scroll} style={{ paddingBottom: (active === CLOSING_STAGE ? 24 : shelfH + 28) }}>
         <div className={s.top}>
           <div className={s.sash} data-testid="sash" role="group" aria-label="Heroes" onPointerDown={onSashDown} onPointerUp={onSashUp} onPointerCancel={() => { sashStart.current = null; }}>
             <div className={s.sashInner + (hint ? " " + s.nudge : "")}>
@@ -243,7 +259,7 @@ export function VisitorClient() {
         </div>
       </div>
 
-      <div ref={shelfRef} className={s.shelf + (open ? "" : " " + s.shelfSlim) + (pulse ? " " + s.shelfPulse : "")} data-testid="shelf" data-open={open ? "1" : "0"}>
+      {active !== CLOSING_STAGE && (      <div ref={shelfRef} className={s.shelf + (open ? "" : " " + s.shelfSlim) + (pulse ? " " + s.shelfPulse : "")} data-testid="shelf" data-open={open ? "1" : "0"}>
         <button type="button" className={s.grab + " " + (open ? s.grabOpen : s.grabSlim)} onPointerDown={onGrabDown} onPointerUp={onGrabUp} onPointerCancel={() => { dragY.current = null; }} aria-label={open ? "Tap to lower the answer shelf" : "Tap to open the answer shelf"} data-testid="handle">
           <span className={s.bar} />
           {open
@@ -273,6 +289,7 @@ export function VisitorClient() {
           </>
         )}
       </div>
+      )}
     </div>
   );
 }
