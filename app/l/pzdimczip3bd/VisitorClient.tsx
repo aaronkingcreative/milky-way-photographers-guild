@@ -17,6 +17,13 @@ const POS_Y = [-118, -64, 0, 64, 118];
 const POS_SCALE = [0.38, 0.58, 1, 0.58, 0.38];
 const POS_OPACITY = [0.28, 0.62, 1, 0.62, 0.28];
 
+// Keep the last words of a line together so no quote ends on a short orphan line.
+const glue = (t: string) => {
+  const w = t.split(" ");
+  const n = w.length >= 12 ? 5 : w.length >= 7 ? 4 : 0;
+  return n ? w.slice(0, -n).join(" ") + " " + w.slice(-n).join("\u00A0") : t;
+};
+
 export function VisitorClient() {
   const [ready, setReady] = useState(false);
   const [myHero, setMyHero] = useState<string | null>(null);
@@ -32,6 +39,7 @@ export function VisitorClient() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [shelfH, setShelfH] = useState(52);
+  const [hint, setHint] = useState(false);
   const shelfRef = useRef<HTMLDivElement>(null);
   const prevActive = useRef<number | null>(null);
   const dragY = useRef<number | null>(null);
@@ -87,6 +95,15 @@ export function VisitorClient() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ready, myHero, switching]);
+
+  // One-time swipe hint when the lesson screen appears: the sash rolls once, an arrow pulses, then it settles.
+  const lessonShown = ready && !!myHero && !switching;
+  useEffect(() => {
+    if (!lessonShown) return;
+    setHint(true);
+    const t = setTimeout(() => setHint(false), 2700);
+    return () => clearTimeout(t);
+  }, [lessonShown]);
 
   function savePick(heroId: string) {
     queue.current = queue.current.then(async () => {
@@ -186,6 +203,7 @@ export function VisitorClient() {
       <div className={s.scroll} style={{ paddingBottom: shelfH + 28 }}>
         <div className={s.top}>
           <div className={s.sash} data-testid="sash" role="group" aria-label="Heroes" onPointerDown={onSashDown} onPointerUp={onSashUp} onPointerCancel={() => { sashStart.current = null; }}>
+            <div className={s.sashInner + (hint ? " " + s.nudge : "")}>
             {HEROES.map((h, i) => {
               let rel = ((i - idx) % n + n) % n; if (rel > n / 2) rel -= n;
               const r = Math.max(-3, Math.min(3, rel));
@@ -199,12 +217,18 @@ export function VisitorClient() {
                 </button>
               );
             })}
+            </div>
+            {hint && (
+              <svg className={s.hintArrow} width="26" height="40" viewBox="0 0 26 40" fill="none" stroke="#fff8ec" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 4L5 36" /><path d="M21 4v9M21 4h-9" /><path d="M5 36v-9M5 36h9" />
+              </svg>
+            )}
+            {view.id !== myHero && <button type="button" className={s.makeMine} data-testid="make-mine" onClick={() => chooseHero(view.id)}>Make my hero</button>}
           </div>
           <div key={view.id} className={s.who}>
             <h1 className={s.wName} data-testid="who-name">{view.name}</h1>
-            <p className={s.wEye}>Exemplifies Uchtdorf’s message by</p>
-            <p className={s.wTake} data-testid="who-take">{view.takeaway}</p>
-            <button type="button" className={s.switchBtn} onClick={() => setSwitching(true)} data-testid="switch-hero">← Switch hero</button>
+            <p className={s.wEye}>Exemplifies Uchtdorf’s<br />message by</p>
+            <p className={s.wTake} data-testid="who-take" style={{ borderColor: view.color }}>{view.takeaway}</p>
           </div>
         </div>
 
@@ -212,14 +236,14 @@ export function VisitorClient() {
           <div className={s.mark} aria-hidden="true">“</div>
           {view.quotes.map((q, i) => (
             <p key={q.ref} className={s.quote + (i > 0 ? " " + s.quote2 : "")}>
-              “{q.text}”
+              “{glue(q.text)}”
               <span className={s.ref}>{q.about ? "About " + view.name + " · " : ""}{q.ref}</span>
             </p>
           ))}
           <div className={s.divider} />
           <div className={s.tie}>
             <span className={s.pill} data-testid="pill">Uchtdorf · {view.uchtdorf.section}</span>
-            <p className={s.line} data-testid="line">{view.uchtdorf.line}</p>
+            <p className={s.line} data-testid="line">{glue(view.uchtdorf.line)}</p>
           </div>
         </div>
       </div>
