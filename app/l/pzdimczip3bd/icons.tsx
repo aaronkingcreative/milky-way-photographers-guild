@@ -1,3 +1,18 @@
+import s from "./lesson.module.css";
+
+export function Hex({ color, icon, size, ring }: { color: string; icon: string; size: number; ring?: boolean }) {
+  const inner = ring ? size - 7 : size;
+  return (
+    <span className={s.hexWrap}>
+      <span className={s.hex} style={{ width: size, height: size, background: ring ? "#fff8ec" : "transparent" }}>
+        <span className={s.hex} style={{ width: inner, height: inner, background: color, color: "#102347" }}>
+          <HeroIcon name={icon} size={Math.round(inner * 0.5)} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export function HeroIcon({ name, size = 28 }: { name: string; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (name) {

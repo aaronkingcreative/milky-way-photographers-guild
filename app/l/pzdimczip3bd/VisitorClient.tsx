@@ -1,34 +1,96 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { HEROES, LESSON_SLUG, type Hero } from "@/lib/church-lesson";
-import { HeroIcon } from "./icons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HEROES, LESSON_SLUG, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
+import { Hex } from "./icons";
 import s from "./lesson.module.css";
 
 const MAX = 70;
-const STORE = "cl-hero-" + LESSON_SLUG;
+const HERO_KEY = "cl-myhero-" + LESSON_SLUG;
+const ANS_KEY = "cl-answers-" + LESSON_SLUG;
+const FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Nunito:wght@600;700;800;900&display=swap";
+
+const Chevron = ({ dir }: { dir: "l" | "r" }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={dir === "l" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+  </svg>
+);
 
 export function VisitorClient() {
-  const [hero, setHero] = useState<Hero | null>(null);
+  const [ready, setReady] = useState(false);
+  const [myHero, setMyHero] = useState<string | null>(null);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [active, setActive] = useState(1);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [reopen, setReopen] = useState(false);
+  const [open, setOpen] = useState(true);
+  const [pulse, setPulse] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
+  const [shelfH, setShelfH] = useState(300);
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const prevActive = useRef<number | null>(null);
+  const dragY = useRef<number | null>(null);
 
   useEffect(() => {
     try {
-      const id = sessionStorage.getItem(STORE);
-      const h = HEROES.find((x) => x.id === id);
-      if (h) setHero(h);
+      const id = sessionStorage.getItem(HERO_KEY);
+      if (id && HEROES.some((h) => h.id === id)) { setMyHero(id); setViewId(id); }
+      const a = sessionStorage.getItem(ANS_KEY);
+      if (a) setAnswers(JSON.parse(a));
     } catch {}
+    setReady(true);
   }, []);
 
-  async function pick(h: Hero) {
-    setHero(h); setDone(false); setErr("");
-    try { sessionStorage.setItem(STORE, h.id); } catch {}
+  // Poll the teacher's active prompt. Light GET every 2.5s, no websocket.
+  useEffect(() => {
+    let stop = false;
+    const tick = async () => {
+      try {
+        const res = await fetch("/api/church-lesson/state?slug=" + LESSON_SLUG, { cache: "no-store" });
+        if (!res.ok) return;
+        const j = await res.json();
+        if (!stop && typeof j.activePrompt === "number") setActive(j.activePrompt);
+      } catch {}
+    };
+    tick();
+    const t = setInterval(tick, 2500);
+    const vis = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { stop = true; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+
+  useEffect(() => {
+    if (prevActive.current !== null && prevActive.current !== active) {
+      setReopen(false); setText(""); setErr(""); setOpen(true); setPulse(true);
+      const t = setTimeout(() => setPulse(false), 2400);
+      prevActive.current = active;
+      return () => clearTimeout(t);
+    }
+    prevActive.current = active;
+  }, [active]);
+
+  useEffect(() => {
+    const el = shelfRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setShelfH(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready, myHero]);
+
+  const pickHero = useCallback((id: string) => {
+    setMyHero(id); setViewId(id);
+    try {
+      if (!sessionStorage.getItem(HERO_KEY)) {
+        sessionStorage.setItem(HERO_KEY, id);
+        fetch("/api/church-lesson/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: id }) }).catch(() => {});
+      }
+    } catch {
+      fetch("/api/church-lesson/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: id }) }).catch(() => {});
+    }
     window.scrollTo({ top: 0 });
-    fetch("/api/church-lesson/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: h.id }) }).catch(() => {});
-  }
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,70 +98,120 @@ export function VisitorClient() {
     if (!fragment) { setErr("Type a few words first."); return; }
     setBusy(true); setErr("");
     try {
-      const res = await fetch("/api/church-lesson/fragment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: hero?.id, fragment }) });
+      const res = await fetch("/api/church-lesson/fragment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: LESSON_SLUG, heroId: myHero, promptIndex: active, fragment }) });
       if (!res.ok) throw new Error();
-      setText(""); setDone(true);
+      const next = { ...answers, [active]: (answers[active] || 0) + 1 };
+      setAnswers(next);
+      try { sessionStorage.setItem(ANS_KEY, JSON.stringify(next)); } catch {}
+      setText(""); setReopen(false);
     } catch {
-      setErr("That didn’t send. Check your connection and tap again.");
+      setErr("That didn’t send. Tap Send again.");
     } finally { setBusy(false); }
   }
 
+  const prompt = PROMPTS[Math.min(PROMPT_COUNT, Math.max(1, active)) - 1];
+  const answered = (answers[active] || 0) > 0;
+  const showDone = answered && !reopen;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const dotCount = prompt.maxWords;
+
+  const onGrabDown = (e: React.PointerEvent) => { dragY.current = e.clientY; };
+  const onGrabUp = (e: React.PointerEvent) => {
+    const y0 = dragY.current; dragY.current = null;
+    if (y0 === null) return;
+    const dy = e.clientY - y0;
+    if (dy > 24) setOpen(false); else if (dy < -24) setOpen(true); else setOpen((v) => !v);
+  };
+
+  const FontLink = <link rel="stylesheet" href={FONTS} precedence="default" />;
+
+  if (!ready) return <div className={s.shell}>{FontLink}</div>;
+
+  if (!myHero || !viewId) {
+    return (
+      <div className={s.shell}>
+        {FontLink}
+        <div className={s.center}>
+          <p className={s.eyebrow}>Christ-Centered Unity</p>
+          <h1 className={s.big}>Pick your hero</h1>
+          <p className={s.subtle}>Who’s representing you today?</p>
+          <div className={s.pickGrid}>
+            {HEROES.map((h) => (
+              <button key={h.id} type="button" className={s.pickBtn} onClick={() => pickHero(h.id)}>
+                <Hex color={h.color} icon={h.icon} size={92} />
+                <span className={s.pickName}>{h.name}</span>
+                <span className={s.pickRole}>{h.role}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const idx = Math.max(0, HEROES.findIndex((h) => h.id === viewId));
+  const view = HEROES[idx];
+  const go = (d: number) => setViewId(HEROES[(idx + d + HEROES.length) % HEROES.length].id);
 
   return (
     <div className={s.shell}>
-      <div className={s.wrap}>
-        <p className={s.kicker}>Christ-Centered Unity</p>
-        {!hero && (
-          <>
-            <h1 className={s.title}>Pick a Book of Mormon hero</h1>
-            <p className={s.sub}>No name needed. Tap whoever you’d want beside you today.</p>
-            <div className={s.grid}>
-              {HEROES.map((h) => (
-                <button key={h.id} type="button" className={s.heroCard} onClick={() => pick(h)}>
-                  <span className={s.iconBadge} style={{ background: h.color }}><HeroIcon name={h.icon} /></span>
-                  <span className={s.heroName}>{h.name}</span>
-                  <span className={s.heroRole}>{h.role}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {hero && done && (
-          <div className={s.panel + " " + s.done}>
-            <span className={s.check}><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-            <h1 className={s.title}>You’re in</h1>
-            <p className={s.sub} style={{ marginBottom: 6 }}>Watch the screen up front. Keep this page open.</p>
-            <button type="button" className={s.link} onClick={() => setDone(false)}>Add another answer</button>
+      {FontLink}
+      <div className={s.scroll} style={{ paddingBottom: shelfH + 28 }}>
+        <div className={s.switcher} role="tablist" aria-label="Heroes">
+          <button type="button" className={s.chev} onClick={() => go(-1)} aria-label="Previous hero"><Chevron dir="l" /></button>
+          {HEROES.map((h) => (
+            <button key={h.id} type="button" role="tab" aria-selected={h.id === viewId} aria-label={h.name + (h.id === myHero ? " (your hero)" : "")} className={s.sw} onClick={() => setViewId(h.id)}>
+              <Hex color={h.color} icon={h.icon} size={h.id === viewId ? 38 : 32} ring={h.id === viewId} />
+              {h.id === myHero && <i className={s.you} />}
+            </button>
+          ))}
+          <button type="button" className={s.chev} onClick={() => go(1)} aria-label="Next hero"><Chevron dir="r" /></button>
+        </div>
+        <p className={s.swHint}>Tap any hero · <b>●</b> yours</p>
+
+        <div key={view.id} className={s.lesson} data-testid="lesson">
+          <div className={s.mark} aria-hidden="true">“</div>
+          <Hex color={view.color} icon={view.icon} size={78} />
+          <h1 className={s.hname}>{view.name}</h1>
+          <p className={s.hrole}>{view.role}</p>
+          {view.quotes.map((q, i) => (
+            <p key={q.ref} className={s.quote + (i > 0 ? " " + s.quote2 : "")}>
+              “{q.text}”
+              <span className={s.ref}>{q.about ? "About " + view.name + " · " : ""}{q.ref}</span>
+            </p>
+          ))}
+          <div className={s.tie}>
+            <span className={s.pill} data-testid="pill">Uchtdorf · {view.uchtdorf.section}</span>
+            <p className={s.line} data-testid="line">{view.uchtdorf.line}</p>
           </div>
-        )}
-        {hero && !done && (
+        </div>
+      </div>
+
+      <div ref={shelfRef} className={s.shelf + (pulse ? " " + s.shelfPulse : "")} data-testid="shelf" data-open={open ? "1" : "0"}>
+        <button type="button" className={s.grab} onPointerDown={onGrabDown} onPointerUp={onGrabUp} onPointerCancel={() => { dragY.current = null; }} aria-label={open ? "Push the answer shelf down" : "Pull the answer shelf up"} data-testid="handle">
+          <span className={s.bar} />
+          {!open && <span className={s.collapsedTxt}>Prompt {active} of {PROMPT_COUNT} · {answered ? "Answered ✓ · Tap to add more" : "Tap to answer"} ↑</span>}
+        </button>
+        {open && (
           <>
-            <div className={s.panel}>
-              <div className={s.heroHead}>
-                <span className={s.iconBadge} style={{ background: hero.color }}><HeroIcon name={hero.icon} /></span>
-                <div>
-                  <div className={s.heroName} style={{ fontSize: 22 }}>{hero.name}</div>
-                  <div className={s.heroRole}>{hero.role}</div>
+            <div className={s.sEyebrow}>Prompt {active} of {PROMPT_COUNT}</div>
+            <div className={s.sPrompt} data-testid="prompt">{prompt.q}</div>
+            {showDone ? (
+              <>
+                <span className={s.check}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                <p className={s.doneTxt}>Answered ✓ You’re in. Watch the screen up front.</p>
+                <button type="button" className={s.send + " " + s.ghost} onClick={() => setReopen(true)}>Send another?</button>
+              </>
+            ) : (
+              <form onSubmit={submit} style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <input className={s.oval} value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="Tap to answer" aria-label={"Your answer, " + prompt.hint} enterKeyHint="send" autoComplete="off" />
+                <div className={s.dots} aria-hidden="true">
+                  {Array.from({ length: dotCount }, (_, i) => <i key={i} className={i < words ? "on " + s.on : ""} data-on={i < words ? "1" : "0"} />)}
                 </div>
-              </div>
-              {hero.quotes.map((q) => (
-                <blockquote key={q.ref} className={s.quote} style={{ borderColor: hero.color }}>
-                  “{q.text}”
-                  <span className={s.ref}>{q.about ? "About " + hero.name + " · " : ""}{q.ref}</span>
-                </blockquote>
-              ))}
-              <p className={s.tie}>{hero.tieIn}</p>
-            </div>
-            <form onSubmit={submit}>
-              <h2 className={s.prompt}>What almost connected, but didn’t?</h2>
-              <p className={s.helper}>3–6 words. Anonymous.</p>
-              <input className={s.input} value={text} maxLength={MAX} onChange={(e) => setText(e.target.value)} placeholder="e.g. almost waved at church" aria-label="Your answer" enterKeyHint="send" autoComplete="off" />
-              <div className={s.meta}><span>{words > 6 ? "Shorter is great, but it’s fine" : words ? words + (words === 1 ? " word" : " words") : ""}</span><span>{text.length}/{MAX}</span></div>
-              {err && <p className={s.error}>{err}</p>}
-              <button className={s.btn} type="submit" disabled={busy || !text.trim()}>{busy ? "Sending…" : "Send"}</button>
-            </form>
-            <button type="button" className={s.link} onClick={() => { setHero(null); try { sessionStorage.removeItem(STORE); } catch {} }}>Pick a different hero</button>
+                {err && <p className={s.err}>{err}</p>}
+                <button className={s.send} type="submit" disabled={busy || !text.trim()}>{busy ? "Sending…" : "Send →"}</button>
+              </form>
+            )}
           </>
         )}
       </div>
