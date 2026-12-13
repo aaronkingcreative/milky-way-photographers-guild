@@ -90,7 +90,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
       <h2 className={s.cardTitle}>Hero picks</h2>
       {ranked.map((h, i) => (
         <div key={h.id} className={s.barRow}>
-          <span className={s.barName}><Hex color={h.color} icon={h.icon} size={36} />{h.name}</span>
+          <span className={s.barName}><Hex color={h.color} icon={h.icon} size={38} />{h.name}</span>
           <span className={s.barTrack + (i === 0 && h.n > 0 ? " " + s.barTop : "")}><span className={s.barFill} style={{ width: (h.n / max) * 100 + "%", background: h.color }} /></span>
           <span className={s.barCount}>{h.n}</span>
         </div>
@@ -132,12 +132,14 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
         <p className={s.pTitle}>Christ-Centered Unity</p>
         <h1 className={s.pQuestion} data-testid="p-question">{prompt.q}</h1>
 
-        <div className={s.row} data-testid="p-switcher">
-          <button type="button" className={s.pillBtn} onClick={() => setPrompt(active - 1)} disabled={active <= 1} aria-label="Previous prompt">◀ Prev</button>
-          {PROMPTS.map((p) => (
-            <button key={p.n} type="button" className={s.pillBtn + (p.n === active ? " " + s.pillOn : "")} onClick={() => setPrompt(p.n)} aria-label={"Prompt " + p.n}>{p.n}</button>
+        <div className={s.numRow} data-testid="p-numbers">
+          {PROMPTS.map((q) => (
+            <button key={q.n} type="button" className={s.pillBtn + (q.n === active ? " " + s.pillOn : "")} onClick={() => setPrompt(q.n)} aria-label={"Prompt " + q.n}>{q.n}</button>
           ))}
-          <button type="button" className={s.pillBtn} onClick={() => setPrompt(active + 1)} disabled={active >= PROMPT_COUNT} aria-label="Next prompt">Next ▶</button>
+        </div>
+        <div className={s.row} data-testid="p-prevnext" style={{ marginTop: 4 }}>
+          <button type="button" className={s.pillBtn} onClick={() => setPrompt(active - 1)} disabled={active <= 1} aria-label="Previous prompt">← Prev</button>
+          <button type="button" className={s.pillBtn} onClick={() => setPrompt(active + 1)} disabled={active >= PROMPT_COUNT} aria-label="Next prompt">Next →</button>
         </div>
 
         <div className={s.row}>
