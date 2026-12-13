@@ -10,10 +10,10 @@ const PROFILE = "display_name,full_name";
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] || null : v || null);
 
 /** Entries beat the whole ballot down to a sentence in Aaron's voice when a week had fewer than three. */
-export function thinWeekNote(entryCount: number) {
+export function thinWeekNote(entryCount: number): [string, string] | "" {
   if (entryCount >= 3 || entryCount < 1) return "";
-  const tail = "Keep submitting so we have more contenders every week!";
-  return entryCount === 1 ? `We only had one entry this week, so it takes the top spot. ${tail}` : `We only had two entries this week, so these two take the top spots. ${tail}`;
+  const lead = entryCount === 1 ? "We only had one entry this week, so it takes the top spot." : "We only had two entries this week, so these two take the top spots.";
+  return [lead, "Keep submitting, so every week has more contenders to choose from!"];
 }
 
 /**

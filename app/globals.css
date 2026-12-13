@@ -896,7 +896,7 @@ article:has(> .mw-report-stage) { container-type: inline-size; }
 .mw-iotw-phase{border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:10px 12px;background:rgba(6,16,28,.55);display:flex;flex-direction:column;gap:3px;text-align:left}
 .mw-iotw-phase strong{font-family:var(--font-display,inherit);font-size:17px;color:#fff;letter-spacing:.02em}
 .mw-iotw-phase small{font-size:13px;line-height:1.4;color:rgba(255,255,255,.68)}
-.mw-iotw-phase-tag{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;white-space:nowrap}
+.mw-iotw-phase-tag{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;white-space:nowrap;display:inline-block}
 .mw-iotw-phase-vote{border-color:rgba(240,189,102,.45)}
 .mw-iotw-phase-vote .mw-iotw-phase-tag{color:#f0bd66}
 .mw-iotw-phase-entry{border-color:rgba(95,175,230,.4)}
@@ -1185,7 +1185,7 @@ html[data-list-loading] .mw-sort-list::before{content:"";position:absolute;z-ind
 .mw-reassign select option,.mw-reassign select optgroup{background:#0b1220;color:#fff}
 .mw-header-notice{display:flex;align-items:center;gap:.6rem;justify-content:center;padding:.4rem 2.6rem .4rem 1rem;background:linear-gradient(90deg,rgba(231,159,43,.14),rgba(231,159,43,.22),rgba(231,159,43,.14));border-top:1px solid rgba(240,189,102,.35);border-bottom:1px solid rgba(240,189,102,.35);color:#f8e3bd;font-size:.88rem;position:relative}
 .mw-header-notice-dot{width:.5rem;height:.5rem;border-radius:50%;background:#f0bd66;box-shadow:0 0 8px #f0bd66;flex:none}
-.mw-header-notice-link{font-family:var(--font-guild-display);font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#f0bd66;white-space:nowrap}
+.mw-header-notice-link{font-family:var(--font-guild-display);font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#f0bd66;white-space:nowrap;display:inline-block}
 .mw-header-notice-link:hover{text-decoration:underline}
 .mw-header-notice-close{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);width:1.6rem;height:1.6rem;border-radius:50%;color:#f8e3bd;font-size:1.15rem;line-height:1}
 .mw-header-notice-close:hover{background:rgba(255,255,255,.1)}
@@ -4122,8 +4122,8 @@ p, li, dd, td { text-wrap: pretty; }
 .mw-countdown-cell{display:flex;flex-direction:column;align-items:center;min-width:52px;border-radius:8px;background:#0b1a2b;padding:6px 4px}
 .mw-countdown-cell b{font-family:Oswald,sans-serif;font-size:28px;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums}
 .mw-countdown-cell small{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.55)}
-.mw-countdown-sub{font-size:12px;color:rgba(255,255,255,.62);white-space:nowrap}
-.mw-countdown-inline{font-variant-numeric:tabular-nums;font-weight:800;color:#f0bd66;white-space:nowrap}
+.mw-countdown-sub{font-size:12px;color:rgba(255,255,255,.62);white-space:nowrap;display:inline-block}
+.mw-countdown-inline{font-variant-numeric:tabular-nums;font-weight:800;color:#f0bd66;white-space:nowrap;display:inline-block}
 .mw-vote-body{margin-top:22px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
 .mw-vote-podium{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .mw-vote-podium .mw-vote-slot-1{grid-column:1/-1}
@@ -4141,7 +4141,7 @@ p, li, dd, td { text-wrap: pretty; }
 .mw-vote-slot-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#0b1a2b}
 .mw-vote-slot-text{min-width:0}
 .mw-vote-slot-text small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#f0bd66}
-.mw-vote-slot-text strong{display:block;font-family:Oswald,sans-serif;text-transform:uppercase;color:#fff;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mw-vote-slot-text strong{display:block;font-family:Oswald,sans-serif;text-transform:uppercase;color:#fff;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
 .mw-vote-slot-1 .mw-vote-slot-text strong{font-size:24px}
 .mw-vote-slot-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .mw-vote-arrow{width:48px;height:48px;border-radius:10px;border:1px solid rgba(240,189,102,.5);background:rgba(231,159,43,.12);color:#f0bd66;font-size:18px;transition:background .12s,transform .08s}
@@ -4330,7 +4330,7 @@ p, li, dd, td { text-wrap: pretty; }
 
 
 .mw-vote-title{white-space:nowrap;font-size:clamp(1.9rem,3.1vw,2.9rem)}
-@media(min-width:901px){.mw-vote-reminder{flex-wrap:nowrap;align-items:center}.mw-vote-reminder>span{flex:1;min-width:0}.mw-vote-reminder-link{white-space:nowrap}}
+@media(min-width:901px){.mw-vote-reminder{flex-wrap:nowrap;align-items:center}.mw-vote-reminder>span{flex:1;min-width:0}.mw-vote-reminder-link{white-space:nowrap;display:inline-block}}
 @media(max-width:520px){.mw-vote-title{white-space:normal;text-wrap:balance}}
 
 @media(max-width:900px){.mw-vote-body>*,.mw-vote-picks>*{min-width:0;max-width:100%}.mw-vote-entries,.mw-vote-podium,.mw-vote-confirm-panel,.mw-vote-reminder,.mw-vote-head{width:100%}}
@@ -4349,6 +4349,7 @@ p, li, dd, td { text-wrap: pretty; }
 .mw-hov-photo img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
 a.mw-hov-photo:hover img{transform:scale(1.03)}
 .mw-hov-copy{padding:12px 14px 14px;display:grid;gap:5px;justify-items:start}
+.mw-hov-grid p,.mw-hov-grid h3,.mw-page-wide > p.mw-copy-natural{text-wrap:balance}
 .mw-hov-copy h3{font-family:Oswald,sans-serif;text-transform:uppercase;font-size:19px;line-height:1.2;color:#fff;text-wrap:balance}
 .mw-hov-place-1 .mw-hov-copy h3{font-size:24px}
 .mw-hov-copy h3 a:hover{color:#f0bd66}
@@ -4358,3 +4359,9 @@ a.mw-hov-photo:hover img{transform:scale(1.03)}
 .mw-hov-note{margin-top:16px;border-left:3px solid #e79f2b;padding:4px 0 4px 14px;color:rgba(255,255,255,.82);font-size:15px;line-height:1.55;max-width:60ch;text-wrap:balance}
 @media(max-width:760px){.mw-hov-grid,.mw-hov-count-2{grid-template-columns:1fr}.mw-hov-week{padding:16px}}
 
+
+/* Round 2 polish: the clock label sits on one line above the digits. */
+.mw-vote-clock{flex-direction:column;gap:4px;padding:8px 14px}
+.mw-vote-clock .mw-countdown-label{max-width:none;white-space:nowrap;text-align:center;line-height:1.2}
+
+.mw-hov-note .mw-hov-nowrap{white-space:nowrap;display:inline-block}

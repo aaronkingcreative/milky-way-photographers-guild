@@ -138,7 +138,7 @@ export function IotwVotingModal({ ballot, entries, existingVote, required = fals
               <p className="mw-vote-revise">You can change your vote any time before {closeLabel}.</p>
             </div>
             {entryWeek && <p className="mw-vote-reminder">
-              <span><b>Reminder:</b> Image of the Week {iotwWeekNumber(entryWeek.label)} is open for entries until {formatMountainShort(entryWeek.closes)}, so you still have <Countdown variant="inline" to={entryWeek.closes} label="Time left to enter" /> to get yours&nbsp;in.</span>
+              <span><b>Reminder:</b> Image of the Week {iotwWeekNumber(entryWeek.label)} is open for entries until {formatMountainShort(entryWeek.closes)}, so you still have <Countdown variant="inline" to={entryWeek.closes} label="Time left to enter" /> to get yours&nbsp;in.</span>
               <Link href="/submit" className="mw-vote-reminder-link" onClick={(event) => { if (blocking) event.preventDefault(); }} aria-disabled={blocking}>{blocking ? "Submit after you vote" : "Submit yours →"}</Link>
             </p>}
           </section>
