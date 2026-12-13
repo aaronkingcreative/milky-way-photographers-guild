@@ -1,9 +1,11 @@
+import { useId } from "react";
+
 // Hero glyphs: stylized monograms inspired by Egyptian hieroglyphs and Paleo-Hebrew letters (the scripts
-// the Book of Mormon says its record was written in). They are artistic nods, not literal transliterations.
-function Glyph({ name }: { name: string }) {
+// the Book of Mormon says its record was written in). Artistic nods, not literal transliterations.
+function Glyph({ name, ink }: { name: string; ink: string }) {
   switch (name) {
     case "nephi": // Paleo-Hebrew nun: the snake / fish line, with an eye
-      return <><path d="M5 17c0-4 5-4 5-8s-4-4-4-1 4 3 6 6 2 5 6 2" /><circle cx="17.5" cy="17" r="1.1" fill="currentColor" /></>;
+      return <><path d="M5 17c0-4 5-4 5-8s-4-4-4-1 4 3 6 6 2 5 6 2" /><circle cx="17.5" cy="17" r="1.2" fill={ink} /></>;
     case "benjamin": // Paleo-Hebrew bet: the house with its door
       return <><path d="M4.5 21V4.5h15V21" /><path d="M9.5 21v-8h5v8" /><path d="M3 21h18" /></>;
     case "alma": // Paleo-Hebrew aleph: the ox head with horns
@@ -12,38 +14,69 @@ function Glyph({ name }: { name: string }) {
       return <><path d="M8.5 20V8a2.2 4.5 0 0 1 4.4 0v12" /><path d="M12.9 20V5a2.2 4 0 0 1 4.4 0v15" /><path d="M5 21h14" /></>;
     case "moroni": // Paleo-Hebrew mem: the water wave with its tail
       return <><path d="M2.5 11c2.2-4.5 4.4-4.5 6.5 0s4.3 4.5 6.5 0 3-3 4.5-1" /><path d="M20 10v11" /><path d="M2.5 17c2.2-3 4.4-3 6.5 0" /></>;
-    default: // mormon: Egyptian owl (the "m" sign)
-      return <><path d="M12 21c-4 0-6-3.8-6-9s2-8 6-8 6 2.8 6 8-2 9-6 9z" /><circle cx="9.3" cy="10.5" r="1.7" /><circle cx="14.7" cy="10.5" r="1.7" /><path d="M12 12.5V15" /><path d="M7 5.5 5 2.5M17 5.5l2-3" /></>;
+    default: // mormon: a stack of bound record plates, engraved with script lines
+      return (
+        <g strokeWidth={1.7}>
+          <rect x="7" y="3" width="14" height="4.6" rx="1" />
+          <rect x="6" y="9.7" width="14" height="4.6" rx="1" />
+          <rect x="5" y="16.4" width="14" height="4.6" rx="1" />
+          <path d="M10.5 5.3h7M9.5 12h7M8.5 18.7h7" strokeWidth={1.2} />
+          <circle cx="3.1" cy="5.3" r="1" fill={ink} /><circle cx="2.1" cy="12" r="1" fill={ink} /><circle cx="1.1" cy="18.7" r="1" fill={ink} />
+        </g>
+      );
   }
 }
 
 export function HeroIcon({ name, size = 28 }: { name: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <Glyph name={name} />
+      <Glyph name={name} ink="currentColor" />
     </svg>
   );
 }
 
-// Pointy-top hexagon in a 100x100 box. Vertices: top (50,2), upper-right (93,26), lower-right (93,74),
-// bottom (50,98), lower-left (7,74), upper-left (7,26). "Chosen" adds a border plus a tab that hugs the two
-// right-hand faces (upper-right to lower-right, then lower-right to bottom) with a checkmark.
-const HEX = "50,2 93,26 93,74 50,98 7,74 7,26";
-const TAB = "93,26 113,26 113,85.8 59.8,115.5 50,98 93,74";
+function shade(hex: string, amt: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(amt < 0 ? c * (1 + amt) : c + (255 - c) * amt));
+  return "#" + ch.map((c) => c.toString(16).padStart(2, "0")).join("");
+}
+
+// Pointy-top hexagon in a 100x100 box: top (50,2), upper-right (93,26), lower-right (93,74), bottom (50,98),
+// lower-left (7,74), upper-left (7,26). Engraved medallion: gradient face, light/dark bevel rim, carved glyph.
+const V: [number, number][] = [[50, 2], [93, 26], [93, 74], [50, 98], [7, 74], [7, 26]];
+const pts = (a: [number, number][]) => a.map((p) => p.join(",")).join(" ");
+const inset = V.map(([x, y]) => [50 + (x - 50) * 0.85, 50 + (y - 50) * 0.85] as [number, number]);
+const LIT = pts([inset[4], inset[5], inset[0], inset[1]]);
+const SHADE = pts([inset[1], inset[2], inset[3], inset[4]]);
+// Compact teardrop badge tucked against the lower-right face (about 4 to 5 o'clock), tip on the hex edge.
+const BADGE = "M71.5 86 L71.2 106.8 A12 12 0 1 0 89.4 96.7 Z";
+
 export function Hex({ color, icon, size, chosen = false }: { color: string; icon: string; size: number; chosen?: boolean }) {
-  const px = size * 1.4;
+  const id = "hx" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const base = shade(color, -0.07);
+  const px = size * 1.44;
   return (
-    <svg width={px} height={px} viewBox="-20 -20 140 140" style={{ display: "block", pointerEvents: "none", margin: -size * 0.2, overflow: "visible", filter: "drop-shadow(0 5px 8px rgba(4,12,28,.35))" }} aria-hidden="true">
+    <svg width={px} height={px} viewBox="-22 -22 144 144" style={{ display: "block", pointerEvents: "none", margin: -size * 0.22, overflow: "visible", filter: "drop-shadow(0 5px 8px rgba(4,12,28,.4))" }} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stopColor={shade(base, 0.16)} />
+          <stop offset="1" stopColor={shade(base, -0.16)} />
+        </linearGradient>
+      </defs>
+      <polygon points={pts(V)} fill={"url(#" + id + ")"} stroke={chosen ? "#fff8ec" : shade(base, -0.1)} strokeWidth={chosen ? 4 : 5} strokeLinejoin="round" />
+      <polyline points={LIT} fill="none" stroke="rgba(255,255,255,.6)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={SHADE} fill="none" stroke="rgba(8,20,40,.38)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <svg x="19" y="19" width="62" height="62" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <g transform="translate(0.45 0.45)" stroke="rgba(255,255,255,.62)" strokeWidth="2.5"><Glyph name={icon} ink="rgba(255,255,255,.62)" /></g>
+        <g transform="translate(-0.12 -0.12)" stroke="rgba(6,16,32,.5)" strokeWidth="2.7"><Glyph name={icon} ink="rgba(6,16,32,.5)" /></g>
+        <g stroke="#0c1f38" strokeWidth="2.4"><Glyph name={icon} ink="#0c1f38" /></g>
+      </svg>
       {chosen && (
         <g data-testid="chosen-tab">
-          <polygon points={TAB} fill="#ff6f61" stroke="#fff8ec" strokeWidth="3.5" strokeLinejoin="round" />
-          <path d="M96.5 61l4.8 5.8 8.4-10.6" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={BADGE} fill="#ff6f61" stroke="#fff8ec" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M77 106.5l4.6 5 8.2-10.4" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       )}
-      <polygon points={HEX} fill={color} stroke={chosen ? "#fff8ec" : color} strokeWidth={chosen ? 4 : 6} strokeLinejoin="round" />
-      <svg x="25" y="25" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#102347" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <Glyph name={icon} />
-      </svg>
     </svg>
   );
 }
