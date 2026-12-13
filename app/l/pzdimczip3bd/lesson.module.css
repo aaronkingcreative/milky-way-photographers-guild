@@ -170,3 +170,20 @@
 .pvQrTile svg { width: min(380px, 52vh); height: min(380px, 52vh); display: block; }
 .pvQrUrl { font-weight: 800; font-size: 17px; color: #1d3a63; }
 .pvQrClose { font: inherit; font-weight: 900; font-size: 16px; border-radius: 999px; border: 2px solid #0e223d; background: #0e223d; color: #fff8ec; padding: 8px 28px; cursor: pointer; margin-top: 2px; }
+
+/* v5.2 presenter clip stage */
+.csWrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px 24px 4px; animation: fadeIn .3s ease; }
+.csEyebrow { font-weight: 900; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,209,102,.8); }
+.csHero { display: flex; align-items: center; gap: 18px; }
+.csHeroText { text-align: left; }
+.csName { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: clamp(34px, 4.6vw, 54px); line-height: 1.02; }
+.csTake { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(20px, 2.4vw, 28px); margin-top: 4px; }
+.csLabel { font-weight: 900; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,248,236,.62); }
+.csPlay { position: relative; width: 160px; height: 160px; margin-top: 8px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; background: rgba(255,248,236,.07); box-shadow: 0 0 0 1px rgba(255,209,102,.18), 0 16px 40px rgba(4,12,28,.45); transition: transform .15s ease, box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
+.csPlay:hover, .csPlay:active { box-shadow: 0 0 0 2px rgba(255,209,102,.55), 0 0 34px rgba(255,209,102,.28), 0 16px 40px rgba(4,12,28,.45); }
+.csPlay:active { transform: scale(.96); }
+.csRing { position: absolute; inset: 0; width: 100%; height: 100%; }
+.csIcon { position: relative; width: 64px; height: 64px; }
+.csTri { margin-left: 7px; }
+.csStatus { font-weight: 800; font-size: 16px; color: rgba(255,248,236,.72); min-height: 22px; }
+.csSkip { font: inherit; font-weight: 800; font-size: 15px; background: none; border: 0; color: rgba(255,248,236,.5); text-decoration: underline; text-underline-offset: 4px; padding: 8px 14px; cursor: pointer; }
