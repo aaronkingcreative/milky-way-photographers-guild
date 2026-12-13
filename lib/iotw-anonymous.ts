@@ -6,8 +6,8 @@ import type { IotwEntry } from "@/lib/iotw";
  * The ballot carries titles only. Photos load through /api/iotw/photo/<field report id>,
  * so no storage path (which holds the member id) reaches the browser.
  */
-export function iotwPhotoUrl(fieldReportId: string, size: "card" | "full" = "card") {
-  return `/api/iotw/photo/${encodeURIComponent(fieldReportId)}?w=${size === "full" ? 2000 : 900}`;
+export function iotwPhotoUrl(fieldReportId: string, size: "thumb" | "card" | "full" = "card") {
+  return `/api/iotw/photo/${encodeURIComponent(fieldReportId)}?w=${size === "full" ? 2000 : size === "thumb" ? 640 : 900}`;
 }
 
 export type AnonymousBallotRow = { field_report_id: string; title: string; is_mine: boolean; submitted_at: string | null; image_width?: number | null; image_height?: number | null };
