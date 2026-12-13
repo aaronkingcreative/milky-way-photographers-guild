@@ -39,7 +39,7 @@ export function HallWeekSection({ week }: { week: HallWeek }) {
         {week.placements.map((p) => <Victor key={p.fieldReportId} p={p} week={week} />)}
       </div>
       {week.phavorite && <div className="mw-hov-extra"><Victor p={week.phavorite} week={week} extra="Photog Phavorite" /></div>}
-      {note && <p className="mw-hov-note">{note}</p>}
+      {note && <p className="mw-hov-note"><span className="mw-hov-nowrap">{note[0].replace(/, so /, ",| so ").split("|")[0]}</span>{" "}<span className="mw-hov-nowrap">{note[0].replace(/, so /, ",| so ").split("|")[1]}</span><br /><span className="mw-hov-nowrap">Keep submitting, so every week</span>{" "}<span className="mw-hov-nowrap">has more contenders to choose from!</span></p>}
     </section>
   );
 }
