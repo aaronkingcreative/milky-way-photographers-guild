@@ -1,3 +1,4 @@
+import { loadAnonymousBallot } from "@/lib/iotw-anonymous";
 import Image from "next/image";
 import Link from "next/link";
 import { AccessNeededPanel } from "@/components/Cards";
@@ -49,14 +50,9 @@ function WinnerSlot({ placement, place, featured, weekLabel }: { placement: Iotw
 }
 
 async function loadBallotThumbs(supabase: any, ballotId: string): Promise<BallotThumb[]> {
-  const { data: entries } = await supabase.from("iotw_ballot_entries").select("field_report_id,submitted_at").eq("ballot_id", ballotId).order("submitted_at", { ascending: false }).limit(4);
-  const reportIds = (entries || []).map((entry: any) => entry.field_report_id);
-  if (!reportIds.length) return [];
-  const { data: reports } = await supabase.from("field_reports").select("id,guild_image_id,title").in("id", reportIds);
-  const imageIds = (reports || []).map((report: any) => report.guild_image_id).filter(Boolean);
-  if (!imageIds.length) return [];
-  const { data: images } = await supabase.from("guild_images").select("id,image_url,title").in("id", imageIds).is("hidden_at", null).is("deleted_at", null);
-  return (images || []).map((image: any) => ({ id: image.id, image_url: image.image_url || null, title: image.title || "Ballot photo" }));
+  // Anonymous ballot: photo routes and titles only, never the artist or storage path.
+  const { entries, mine } = await loadAnonymousBallot(supabase, ballotId);
+  return [...entries, ...mine].slice(0, 4).map((entry) => ({ id: entry.field_report_id, image_url: entry.image_url, title: entry.title }));
 }
 
 function ContenderPreview({ image }: { image: any }) {

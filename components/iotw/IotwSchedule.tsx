@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Countdown } from "@/components/iotw/Countdown";
 import { OpenVoteButton } from "@/components/images/OpenVoteButton";
 import { formatMountainShort, imageOfTheWeekName, type IotwScheduleWeek } from "@/lib/iotw";
 
@@ -34,7 +35,7 @@ export function IotwSchedule({
             <small>Voting closes {formatMountainShort(voting.voting_closes_at)}, winner announced&nbsp;then.</small>
             {shown.length > 0 ? (
               <>
-                <p className="mw-iotw-ballot-note">These photos are on the ballot being voted on now.</p>
+                <p className="mw-iotw-ballot-note">These photos are on the ballot now. Voting stays anonymous until it&nbsp;closes.</p>
                 <div className="mw-iotw-ballot-thumbs">
                   {shown.map((thumb) => (
                     <img key={thumb.id} src={thumb.image_url || ""} alt={thumb.title || "Ballot photo"} />
@@ -57,6 +58,7 @@ export function IotwSchedule({
         <span className="mw-iotw-phase-tag">Open for entries</span>
         <strong>{imageOfTheWeekName(entry.label)}</strong>
         <small>These photos are next week&apos;s entries, not the ballot. Entries close {formatMountainShort(entry.entries_close_at)}. Voting on them runs until {formatMountainShort(entry.voting_closes_at)}.</small>
+        <span className="mw-entry-countdown">Time left to enter: <Countdown variant="inline" to={entry.entries_close_at} label={`Time left to enter ${imageOfTheWeekName(entry.label)}`} /></span>
         {entryImages}
       </div>
     </div>

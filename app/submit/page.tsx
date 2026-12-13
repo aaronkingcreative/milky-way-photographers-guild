@@ -42,7 +42,7 @@ export default async function Page() {
             : `Up to ${WEEKLY_SUBMISSION_LIMIT} field reports a week. One of them can enter ${imageOfTheWeekName(schedule.entry.label)}, open for entries until ${formatMountainShort(schedule.entry.entries_close_at)}.`}
         </p>
       </div>
-      <SubmitImageForm iotwEntry={{ label: schedule.entry.label, closes: formatMountainShort(schedule.entry.entries_close_at), votingCloses: formatMountainShort(schedule.entry.voting_closes_at), votingNow: schedule.voting ? imageOfTheWeekName(schedule.voting.label) : null }} hasCandidate={(candidateCount || 0) > 0} achievements={honors.achievements} earnedAchievementIds={honors.earnedAchievementIds} currentHonorCount={honors.currentHonorCount} />
+      <SubmitImageForm iotwEntry={{ label: schedule.entry.label, closes: formatMountainShort(schedule.entry.entries_close_at), votingCloses: formatMountainShort(schedule.entry.voting_closes_at), votingNow: schedule.voting ? imageOfTheWeekName(schedule.voting.label) : null, closesAt: schedule.entry.entries_close_at }} hasCandidate={(candidateCount || 0) > 0} achievements={honors.achievements} earnedAchievementIds={honors.earnedAchievementIds} currentHonorCount={honors.currentHonorCount} />
     </section>
   );
 }

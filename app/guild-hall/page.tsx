@@ -1,3 +1,4 @@
+import { OpenVoteButton } from "@/components/images/OpenVoteButton";
 import Image from "next/image";
 import Link from "next/link";
 import { AccessNeededPanel } from "@/components/Cards";
@@ -245,7 +246,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
                     </article>
                   );
                 })}
-                {images.length === 0 && <div className="mw-card-soft p-8 text-center text-white/60">{sort === "contenders" ? (iotwVoting ? `No contenders on the ${imageOfTheWeekName(iotwVoting.label)} ballot.` : iotwEntry ? <>No Image of the Week is open for voting yet. {imageOfTheWeekName(iotwEntry.label)} voting opens {formatMountainShort(iotwEntry.voting_opens_at)}, and its contenders will show here then. <Link href="/guild-hall?sort=entries" className="mw-member-link">See every Image of the Week entry</Link>.</> : "No Image of the Week is open for voting yet.") : sort === "entries" ? "No images have been entered in Image of the Week yet." : "The Hall is ready. Community field reports will appear here after members submit images."}</div>}
+                {sort === "contenders" && iotwVoting && <div className="mw-iotw-hold-note mb-4 flex flex-wrap items-center justify-between gap-3"><span><b>Voting is anonymous until it closes {formatMountainShort(iotwVoting.voting_closes_at)}.</b> The entries live on the ballot, so everyone judges the photo and not the photographer.</span><OpenVoteButton className="mw-btn-secondary" label="Open the ballot" /></div>}
+                {images.length === 0 && <div className="mw-card-soft p-8 text-center text-white/60">{sort === "contenders" ? (iotwVoting ? `Open the ballot to see every ${imageOfTheWeekName(iotwVoting.label)} entry.` : iotwEntry ? <>No Image of the Week is open for voting yet. {imageOfTheWeekName(iotwEntry.label)} voting opens {formatMountainShort(iotwEntry.voting_opens_at)}, and its contenders will show here then. <Link href="/guild-hall?sort=entries" className="mw-member-link">See every Image of the Week entry</Link>.</> : "No Image of the Week is open for voting yet.") : sort === "entries" ? "No images have been entered in Image of the Week yet." : "The Hall is ready. Community field reports will appear here after members submit images."}</div>}
               </div>
             </div>
 

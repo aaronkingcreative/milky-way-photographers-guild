@@ -21,6 +21,8 @@ export type DateReview = { status: string; declared: string | null; reviewedAt: 
 
 export function ImageDetail({ dateReview, image, authorStats, reactions, comments, canEditCandidate, from, currentUserId, currentAuthor, honors, edited, iotwBallot, iotwSchedule, iotwBadge, people }: { dateReview?: DateReview | null; people?: Record<string, CommentAuthor>; edited?: boolean; iotwBallot?: any; iotwBadge?: IotwBadge | null; iotwSchedule?: { entry: IotwScheduleWeek; voting: IotwScheduleWeek | null }; image: any; authorStats?: any; reactions: any[]; comments: CommentView[]; canEditCandidate: boolean; from?: string; currentUserId: string; currentAuthor: CommentAuthor; honors: HonorView[] }) {
   const location = loc(image);
+  // Anonymous IOTW: an entry stays hidden from everyone else until its ballot's voting closes (Sunday 12:00 PM MT).
+  const onHold = Boolean(canEditCandidate && image.is_weekly_candidate && iotwBallot && ["upcoming", "voting_open"].includes(iotwBallot.status) && Date.now() < new Date(iotwBallot.voting_closes_at).getTime());
   const badge: IotwBadge | null = iotwBadge || (image.is_weekly_candidate ? { label: iotwBallot ? `Image of the Week ${iotwWeekLabel(iotwBallot)} Contender` : "Image of the Week Contender", week: iotwBallot ? iotwWeekLabel(iotwBallot) : "", year: null, place: null, ballotId: iotwBallot?.id || null } : null);
   const placeWord = badge?.place === 1 ? "first" : badge?.place === 2 ? "second" : badge?.place === 3 ? "third" : "";
   const name = publicMemberName(authorStats?.display_name, image.profiles?.display_name, image.profiles?.full_name, image.display_name, image.photographer_name);
@@ -100,7 +102,9 @@ export function ImageDetail({ dateReview, image, authorStats, reactions, comment
           </div>
           {canEditCandidate && <div className="mt-4 flex flex-wrap gap-3">
             <Link href={`/images/${image.id}/edit`} className="mw-owner-edit"><span aria-hidden="true">✎</span> Edit your field report</Link>
+            {onHold && <p className="mw-iotw-hold-note w-full" role="status"><b>On hold for Image of the Week voting until {formatMountainShort(iotwBallot.voting_closes_at)}.</b> Voting is anonymous, so only you can see this field report until then. It goes live for everyone the moment voting closes.</p>}
             {(!image.is_weekly_candidate || !iotwBallot || iotwBallot.status === "upcoming") && <form action={toggleWeeklyCandidate} className="inline-block"><input type="hidden" name="image_id" value={image.id} /><input type="hidden" name="week_starts_on" value={image.week_starts_on} /><input type="hidden" name="next" value={(!image.is_weekly_candidate).toString()} /><button className="mw-btn-ghost">{image.is_weekly_candidate ? `Withdraw from Image of the Week ${iotwBallot ? iotwWeekLabel(iotwBallot) : ""}`.trim() : `Enter this image for ${iotwSchedule?.entry.label || "this week\u2019s"} Image of the Week consideration`}</button></form>}
+            {!image.is_weekly_candidate && <p className="mw-iotw-optin-explain w-full">Heads up: Image of the Week voting is anonymous, so if you enter this one I&apos;ll take it off the Field Hall and your profile until voting closes {iotwSchedule ? formatMountainShort(iotwSchedule.entry.voting_closes_at) : "Sunday at noon MT"}. Then it comes back, marked as an entry.</p>}
           </div>}
         </header>
         <section className="mw-report-story"><h2 className="mw-field-report-label">The Field Report</h2><p className="mt-3 whitespace-pre-wrap mw-body">{image.short_story || "No story added yet."}</p>{canEditCandidate && !image.short_story && <p className="mt-3"><Link href={`/images/${image.id}/edit`} className="mw-owner-edit"><span aria-hidden="true">✎</span> Add your story</Link></p>}</section>
