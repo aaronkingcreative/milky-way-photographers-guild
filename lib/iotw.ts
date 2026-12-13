@@ -1,4 +1,5 @@
-export type IotwEntry={field_report_id:string;title:string;image_url:string|null;photographer_name:string;user_id:string;capture_date?:string|null;location?:string|null};
+/** A ballot entry as voters see it: title and photo only, never the artist. */
+export type IotwEntry={field_report_id:string;title:string;image_url:string|null;full_url?:string|null;width?:number|null;height?:number|null};
 export type IotwVote={first_place_field_report_id:string|null;second_place_field_report_id:string|null;third_place_field_report_id:string|null};
 const TZ='America/Denver';
 function parts(date:Date){const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',weekday:'short'});return Object.fromEntries(f.formatToParts(date).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));}

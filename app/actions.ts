@@ -109,8 +109,9 @@ export async function submitIotwVote(_previousState: any, formData: FormData) {
   const { user } = await requireAccess(); const supabase = await createServerSupabaseClient(); const ballot_id=value(formData,"ballot_id"), first=value(formData,"first"), second=value(formData,"second")||null, third=value(formData,"third")||null;
   const picks=[first,second,third].filter(Boolean); if(!first || new Set(picks).size !== picks.length) return { error:"Choose each image only once." };
   const { data: ballot } = await supabase.from("iotw_ballots").select("id,status,voting_opens_at,voting_closes_at").eq("id",ballot_id).maybeSingle(); const now=new Date().toISOString(); if(!ballot || ballot.status!=="voting_open" || now<ballot.voting_opens_at || now>=ballot.voting_closes_at) return { error:"Voting is closed for this ballot." };
-  const { data: ballotEntries } = await supabase.from("iotw_ballot_entries").select("field_report_id,user_id").eq("ballot_id",ballot_id);
-  const eligible = new Set((ballotEntries||[]).filter((entry:any)=>entry.user_id!==user.id).map((entry:any)=>entry.field_report_id));
+  // Entries are anonymous while voting is open, so eligibility comes from the anonymous ballot (it flags the voter's own image).
+  const { data: ballotEntries } = await supabase.rpc("iotw_anonymous_entries", { p_ballot_id: ballot_id });
+  const eligible = new Set((ballotEntries||[]).filter((entry:any)=>!entry.is_mine).map((entry:any)=>entry.field_report_id));
   if (picks.some((id)=>!eligible.has(id as string))) return { error:"Choose images from this ballot. You cannot vote for your own image." };
   if (picks.length < Math.min(3, eligible.size)) return { error:`Rank your Top ${Math.min(3, eligible.size)} to lock in your vote.` };
   const { error: voteError } = await supabase.from("iotw_votes").upsert({ ballot_id, voter_user_id:user.id, first_place_field_report_id:first, second_place_field_report_id:second, third_place_field_report_id:third, submitted_at:new Date().toISOString() }, { onConflict:"ballot_id,voter_user_id" });
