@@ -92,7 +92,7 @@ export function IotwVotingModal({ ballot, entries, existingVote, required = fals
               <button type="button" className="mw-vote-remove" onClick={() => unpick(entry.field_report_id)} aria-label={`Remove ${entry.title} from #${index + 1}`}>Remove</button>
             </div>
           </div>
-        </> : <div className="mw-vote-slot-empty"><span className="mw-vote-slot-star" aria-hidden="true">✦</span><strong>{PLACE_NAMES[index]}</strong><small>Tap Vote on any entry to fill this spot.</small></div>}
+        </> : <div className="mw-vote-slot-empty"><span className="mw-vote-slot-ghost" aria-hidden="true">{index + 1}</span><strong>Your #{index + 1} pick</strong><small>Tap Vote on an entry to fill this spot.</small></div>}
       </div>
     );
   };
@@ -110,19 +110,20 @@ export function IotwVotingModal({ ballot, entries, existingVote, required = fals
           <h2 id="mw-vote-title">Thank you. Your Top {needed} is locked&nbsp;in.</h2>
           <p>{confirmation}</p>
           <div className="mw-vote-done-picks">{picks.slice(0, needed).map((id, index) => { const entry = id ? byId.get(id) : null; return entry ? <figure key={id}><img src={entry.image_url || ""} alt="" /><figcaption>#{index + 1} {entry.title}</figcaption></figure> : null; })}</div>
-          <button type="button" className="mw-btn-primary mw-vote-done-go" onClick={() => { setDoneSeen(true); setOpen(false); }} autoFocus>On to the Guild</button>
+          <div className="mw-vote-done-actions"><button type="button" className="mw-btn-primary mw-vote-done-go" onClick={() => { setDoneSeen(true); setOpen(false); }} autoFocus>On to the Guild</button><Link href="/winners" className="mw-btn-secondary mw-vote-done-go" onClick={() => { setDoneSeen(true); setOpen(false); }}>See past winners</Link></div>
         </div> : <>
+        <form action={action} className="mw-vote-body">
+          <input type="hidden" name="ballot_id" value={ballot.id} />{["first", "second", "third"].map((name, index) => <input key={name} type="hidden" name={name} value={index < needed ? picks[index] || "" : ""} />)}
+          <section className="mw-vote-picks" aria-label={`Your Top ${needed}`}>
         <header className="mw-vote-head">
           <div className="mw-vote-head-copy">
             <p className="mw-vote-eyebrow">Image of the Week {week} · Voting is open</p>
             <h2 id="mw-vote-title" className="mw-vote-title">Lock in your Top {needed}</h2>
-            <p className="mw-vote-lede">{blocking ? "Cast your vote to keep exploring the Guild. " : ""}Every entry is anonymous, so you&apos;re judging the photo and not the photographer. Tap any photo to see it full&nbsp;screen.</p>
+            <p className="mw-vote-lede">{blocking ? "Lock in your vote to keep exploring the Guild. " : ""}Every entry is anonymous, so you&apos;re judging the photo and not the photographer.</p>
           </div>
           <Countdown to={ballot.voting_closes_at} label="Voting closes in" sub={closeLabel} className="mw-vote-clock" />
         </header>
-        <form action={action} className="mw-vote-body">
-          <input type="hidden" name="ballot_id" value={ballot.id} />{["first", "second", "third"].map((name, index) => <input key={name} type="hidden" name={name} value={index < needed ? picks[index] || "" : ""} />)}
-          <section className="mw-vote-picks" aria-label={`Your Top ${needed}`}>
+            <p className="mw-vote-side-label"><span>Your Top {needed}</span></p>
             <div className={`mw-vote-podium mw-vote-podium-${needed}`}>{[0, 1, 2].slice(0, needed).map(slot)}</div>
             <div className={`mw-vote-confirm-panel ${canSubmit ? "is-ready" : ""}`} aria-live="polite">
               {canSubmit ? <>
@@ -138,11 +139,11 @@ export function IotwVotingModal({ ballot, entries, existingVote, required = fals
             </div>
             {entryWeek && <p className="mw-vote-reminder">
               <span><b>Reminder:</b> Image of the Week {iotwWeekNumber(entryWeek.label)} is open for entries until {formatMountainShort(entryWeek.closes)}, so you still have <Countdown variant="inline" to={entryWeek.closes} label="Time left to enter" /> to get yours&nbsp;in.</span>
-              <Link href="/submit" className="mw-vote-reminder-link" onClick={(event) => { if (blocking) event.preventDefault(); }} aria-disabled={blocking}>{blocking ? "Submit after you vote" : "Submit a field report →"}</Link>
+              <Link href="/submit" className="mw-vote-reminder-link" onClick={(event) => { if (blocking) event.preventDefault(); }} aria-disabled={blocking}>{blocking ? "Submit after you vote" : "Submit yours →"}</Link>
             </p>}
           </section>
           <section className="mw-vote-entries" aria-label="The entries">
-            <div className="mw-vote-entries-head"><h3>The entries</h3><span>{entries.length} photos · tap to view</span></div>
+            <div className="mw-vote-entries-head"><h3>In the running this week</h3><span>{entries.length} {entries.length === 1 ? "entry" : "entries"} · tap a photo to view</span></div>
             <div className="mw-vote-entry-list">{entries.map((entry, index) => { const rank = picks.indexOf(entry.field_report_id) + 1; return (
               <article key={entry.field_report_id} className={`mw-vote-entry ${rank ? "is-picked" : ""} ${flash === entry.field_report_id ? "is-flash" : ""}`}>
                 <button type="button" className="mw-vote-entry-photo" onClick={() => setViewer(index)} aria-label={`View ${entry.title} full screen`}>
