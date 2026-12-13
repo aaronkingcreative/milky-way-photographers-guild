@@ -164,12 +164,12 @@ export function VisitorClient() {
         {FontLink}
         <div className={s.clPhone} data-testid="closing-phone">
           <p className={s.clEye}>Closing · Christ-Centered Unity</p>
-          <h1 className={s.clHead}>President Uchtdorf’s<br />Testimony</h1>
+          <h1 className={s.clHead}>President Uchtdorf’s Testimony</h1>
           <div className={s.tie + " " + s.clBox + (audioPlaying ? " " + s.listen : "")} data-testid="tie" data-listening={audioPlaying ? "1" : "0"}>
             {audioPlaying && <span className={s.listenTag} data-testid="listening"><span className={s.wave} aria-hidden="true"><i /><i /><i /><i /></span>Listening to President Uchtdorf</span>}
             <span className={s.pill} data-testid="pill">Uchtdorf · Closing testimony</span>
             <div className={s.line + " " + s.clQuote} data-testid="closing-quote">
-              {CLOSING_QUOTE.split("\n").map((para, i) => <p key={i} className={s.clPara}>{para}</p>)}
+              {CLOSING_QUOTE.split("\n").map((para, i) => <p key={i} className={s.clPara}>{(() => { const w = para.split(" "); const k = Math.min(5, Math.floor(w.length / 2)); return k >= 3 ? w.slice(0, -k).join(" ") + " " + w.slice(-k).join("\u00A0") : para; })()}</p>)}
             </div>
           </div>
         </div>
