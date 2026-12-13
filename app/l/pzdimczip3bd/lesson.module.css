@@ -208,3 +208,5 @@
 .clQuote { max-width: 100%; margin-top: 14px; }
 .clPara { margin: 0 0 12px; text-wrap: balance; word-break: normal; overflow-wrap: normal; hyphens: none; }
 .clPara:last-child { margin-bottom: 0; }
+
+.clQuote, .listen .clQuote { font-size: 18px; }
