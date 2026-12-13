@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HEROES, PROMPTS, PROMPT_COUNT } from "@/lib/church-lesson";
-import { QrSvg } from "../icons";
+import { Hex, QrSvg } from "../icons";
 import s from "../lesson.module.css";
 
 type Frag = { id: string; hero_id: string | null; fragment: string; prompt_index: number; created_at: string };
@@ -29,6 +29,12 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const [fs, setFs] = useState(false);
   const [done, setDone] = useState(false);
   const [toast, setToast] = useState("");
+  // v5.2: each freshly selected section opens on the Clip Stage (hero + big play circle) until the clip ends or Aaron taps "Show question".
+  const [revealed, setRevealed] = useState(false);
+  const statsRef = useRef<Stats>(stats);
+  statsRef.current = stats;
+  const stageFor = (n: number) => statsRef.current.fragments.some((f) => (f.prompt_index || 1) === n);
+  const firstLoad = useRef(true);
 
   const load = useCallback(async () => {
     try {
@@ -36,7 +42,8 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
       if (!res.ok) throw new Error();
       const j: Stats = await res.json();
       setStats(j); setOnline(true);
-      if (Date.now() > holdUntil.current) setActive(j.activePrompt);
+      if (firstLoad.current) { firstLoad.current = false; if (j.fragments.some((f) => (f.prompt_index || 1) === j.activePrompt)) setRevealed(true); }
+      if (Date.now() > holdUntil.current) setActive((cur) => { if (j.activePrompt !== cur) setRevealed(j.fragments.some((f) => (f.prompt_index || 1) === j.activePrompt)); return j.activePrompt; });
     } catch { setOnline(false); }
   }, [presenterKey]);
 
@@ -67,6 +74,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   async function setPrompt(n: number) {
     const v = Math.min(PROMPT_COUNT, Math.max(1, n));
     stopAudio();
+    if (v !== active) setRevealed(stageFor(v));
     setActive(v); holdUntil.current = Date.now() + 4000;
     await postState(v, false);
   }
@@ -80,6 +88,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
 
   async function onEnded() {
     setPlaying(false);
+    setRevealed(true);
     const a = audioRef.current; if (a) { try { a.currentTime = 0; } catch {} }
     setProg((p) => ({ t: 0, d: p.d }));
     await postState(active, false);
@@ -96,7 +105,7 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
       const res = await fetch("/api/church-lesson/reset", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: presenterKey }) });
       ok = res.ok;
     } catch { ok = false; }
-    stopAudio(); setActive(1); holdUntil.current = Date.now() + 4000;
+    stopAudio(); setActive(1); setRevealed(false); holdUntil.current = Date.now() + 4000;
     load();
     setDone(true); setTimeout(() => setDone(false), 2500);
     showToast(ok ? "Session reset ✓" : "Reset didn’t go through. Tap RS again.", 2500);
@@ -170,6 +179,34 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
   const prompt = PROMPTS[active - 1] || PROMPTS[0];
   const hero = HEROES[active - 1] || HEROES[0];
   const left = Math.max(0, Math.ceil(prog.d - prog.t));
+  const frac = prog.d ? Math.min(1, prog.t / prog.d) : 0;
+  const RING = 2 * Math.PI * 70;
+  const clipStage = !revealed;
+
+  const clip = (
+    <div className={s.csWrap} data-testid="clip-stage">
+      <div className={s.csEyebrow}>Section {active} of {PROMPT_COUNT}</div>
+      <div className={s.csHero}>
+        <Hex color={hero.color} icon={hero.icon} size={72} />
+        <div className={s.csHeroText}>
+          <div className={s.csName}>{hero.name}</div>
+          <div className={s.csTake} style={{ color: hero.color }}>“{hero.takeaway}”</div>
+        </div>
+      </div>
+      <div className={s.csLabel}>President Uchtdorf · {hero.uchtdorf.section}</div>
+      <button type="button" className={s.csPlay} onClick={togglePlay} data-testid="cs-play" aria-label={playing ? "Pause Uchtdorf clip" : "Play Uchtdorf clip"}>
+        <svg className={s.csRing} viewBox="0 0 160 160" aria-hidden="true">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,248,236,.22)" strokeWidth="6" />
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#ffd166" strokeWidth="6" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - frac)} transform="rotate(-90 80 80)" style={{ transition: "stroke-dashoffset .25s linear" }} />
+        </svg>
+        {playing
+          ? <svg className={s.csIcon} viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="#fff8ec" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="#fff8ec" /></svg>
+          : <svg className={s.csIcon + " " + s.csTri} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.55.83l10.3-6.8a1 1 0 0 0 0-1.66L9.55 4.37A1 1 0 0 0 8 5.2z" fill="#fff8ec" /></svg>}
+      </button>
+      <div className={s.csStatus} data-testid="cs-status">{playing ? "Listening to President Uchtdorf · " + left + "s" : prog.t > 0 ? "Paused · " + left + "s left" : "Tap to play President Uchtdorf"}</div>
+      <button type="button" className={s.csSkip} onClick={() => setRevealed(true)} data-testid="cs-skip">Show question →</button>
+    </div>
+  );
 
   const cloud = (
     <div ref={cloudRef} className={s.pvCloud} data-testid="fragment-cloud" data-count={promptFrags.length}>
@@ -191,9 +228,11 @@ export function PresenterClient({ presenterKey }: { presenterKey: string }) {
     <div className={s.pvShell}>
       <link rel="stylesheet" href={FONTS} precedence="default" />
       <audio ref={audioRef} src={hero.uchtdorf.clip} preload="auto" onEnded={onEnded} onTimeUpdate={(e) => setProg({ t: e.currentTarget.currentTime, d: e.currentTarget.duration || 0 })} onLoadedMetadata={(e) => setProg({ t: 0, d: e.currentTarget.duration || 0 })} data-testid="p-audio" />
+      {clipStage ? clip : (<>
       <div className={s.pvEyebrow} data-testid="p-eyebrow">Section {active} of {PROMPT_COUNT} · {hero.name}</div>
       <h1 className={s.pvQuestion} data-testid="p-question">{prompt.q}</h1>
       <div className={s.pvStage}>{cloud}</div>
+      </>)}
 
       <div className={s.pvDock}>
         <div className={s.pvRow} data-testid="p-numbers">
