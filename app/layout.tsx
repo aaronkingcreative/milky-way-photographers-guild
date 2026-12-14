@@ -7,6 +7,7 @@ import { NavProgress } from "@/components/NavProgress";
 import { AvatarHoverLayer } from "@/components/AvatarHoverLayer";
 import { Suspense } from "react";
 import { MetaPixelBootstrap } from "@/components/MetaPixelBootstrap";
+import { Analytics } from "@vercel/analytics/next";
 import { MetaPixel } from "@/components/MetaPixel";
 import { ChromeGate } from "@/components/ChromeGate";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <ChromeGate><Footer /></ChromeGate>
         <ChromeGate><AvatarHoverLayer /></ChromeGate>
+        <Analytics />
       </body>
     </html>
   );
