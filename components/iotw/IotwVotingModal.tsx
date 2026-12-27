@@ -179,19 +179,19 @@ function IotwViewer({ entries, index, setIndex, rank, voteLabel, onVote }: { ent
     return () => window.removeEventListener("keydown", onKey, true);
   }, [go, setIndex]);
   return (
-    <div className="mw-viewer" role="dialog" aria-modal="true" aria-label={`${entry.title}, photo ${index + 1} of ${entries.length}`} ref={ref} tabIndex={-1}
+    <div className="mw-iotw-lb" role="dialog" aria-modal="true" aria-label={`${entry.title}, photo ${index + 1} of ${entries.length}`} ref={ref} tabIndex={-1}
       onKeyDown={(event) => trapTab(event, ref.current)}
       onTouchStart={(event) => { touch.current = event.touches[0]?.clientX ?? null; }}
       onTouchEnd={(event) => { const start = touch.current; touch.current = null; if (start == null) return; const dx = (event.changedTouches[0]?.clientX ?? start) - start; if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1); }}>
-      <div className="mw-viewer-top"><span>{index + 1} of {entries.length}</span><button type="button" className="mw-viewer-close" onClick={() => setIndex(null)} aria-label="Close the full screen view">✕</button></div>
-      <div className="mw-viewer-stage">
-        <button type="button" className="mw-viewer-arrow is-prev" onClick={() => go(-1)} aria-label="Previous photo">‹</button>
+      <div className="mw-iotw-lb-top"><span>{index + 1} of {entries.length}</span><button type="button" className="mw-iotw-lb-close" onClick={() => setIndex(null)} aria-label="Close the full screen view">✕</button></div>
+      <div className="mw-iotw-lb-stage">
+        <button type="button" className="mw-iotw-lb-arrow is-prev" onClick={() => go(-1)} aria-label="Previous photo">‹</button>
         <img key={entry.field_report_id} src={entry.full_url || entry.image_url || ""} alt={entry.title} />
-        <button type="button" className="mw-viewer-arrow is-next" onClick={() => go(1)} aria-label="Next photo">›</button>
+        <button type="button" className="mw-iotw-lb-arrow is-next" onClick={() => go(1)} aria-label="Next photo">›</button>
       </div>
-      <div className="mw-viewer-bar">
+      <div className="mw-iotw-lb-bar">
         <strong>{entry.title}</strong>
-        <button type="button" className={`mw-vote-btn mw-viewer-vote ${rank ? "is-picked" : ""}`} onClick={onVote} aria-label={rank ? `Unpick ${entry.title}, now your #${rank}` : `Vote for ${entry.title}`}>{voteLabel}{rank > 0 && <small>Tap to unpick</small>}</button>
+        <button type="button" className={`mw-vote-btn mw-iotw-lb-vote ${rank ? "is-picked" : ""}`} onClick={onVote} aria-label={rank ? `Unpick ${entry.title}, now your #${rank}` : `Vote for ${entry.title}`}>{voteLabel}{rank > 0 && <small>Tap to unpick</small>}</button>
       </div>
     </div>
   );
